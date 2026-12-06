@@ -2,7 +2,7 @@
 
 > **READ THIS FIRST**: This file tells AI how to work with this project.
 >
-> Shared skills come from the global agent-brains catalog. From the agent-brains checkout, run `./install-global-skills.sh --apply` once per machine. Update shared skills in agent-brains.
+> Shared skills come from the global skill catalog installed on each machine. Do not edit them in this project.
 
 ## Code Rules
 
