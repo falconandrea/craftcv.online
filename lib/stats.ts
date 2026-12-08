@@ -1,7 +1,10 @@
 import fs from 'fs/promises';
 import path from 'path';
 
-const STATS_FILE = path.join(process.cwd(), 'data', 'stats.json');
+// Resolved lazily so the location follows the process working directory.
+function statsFile(): string {
+  return path.join(process.cwd(), 'data', 'stats.json');
+}
 
 type Stats = {
   cv_created: number;
@@ -19,7 +22,7 @@ type Stats = {
 
 async function getStats(): Promise<Stats> {
   try {
-    const data = await fs.readFile(STATS_FILE, 'utf-8');
+    const data = await fs.readFile(statsFile(), 'utf-8');
     return JSON.parse(data) as Stats;
   } catch {
     // If file doesn't exist or is invalid, return empty defaults
@@ -43,21 +46,51 @@ export async function incrementCounter(metric: keyof Stats) {
 }
 
 /**
- * Adds an arbitrary delta to a numeric counter.
- * Used for token accounting where each request contributes a variable amount.
+ * Tail of the in-process write queue. Every update is chained onto it, so the
+ * read-modify-write cycles never interleave and no increment is lost.
+ * Scope: one process (the app ships as a single container); a multi-replica
+ * deployment would need a shared store, as noted in lib/rate-limit.ts.
  */
-export async function addToCounter(metric: keyof Stats, delta: number) {
+let writeQueue: Promise<void> = Promise.resolve();
+
+async function applyDelta(metric: keyof Stats, delta: number): Promise<void> {
+  const file = statsFile();
+  // Write to a temp file in the same directory, then rename: readers never see
+  // a half-written stats.json and a crash cannot truncate the real file.
+  const tempFile = `${file}.${process.pid}.tmp`;
   try {
     const stats = await getStats();
     stats[metric] = (stats[metric] || 0) + delta;
 
     // Ensure directory exists
-    await fs.mkdir(path.dirname(STATS_FILE), { recursive: true });
+    await fs.mkdir(path.dirname(file), { recursive: true });
 
-    // Write back
-    await fs.writeFile(STATS_FILE, JSON.stringify(stats, null, 2));
+    const payload = JSON.stringify(stats, null, 2);
+    await fs.writeFile(tempFile, payload);
+    try {
+      await fs.rename(tempFile, file);
+    } catch (renameError) {
+      // A single-file bind mount cannot be replaced by rename (EBUSY/EXDEV):
+      // fall back to a direct write so counting keeps working there.
+      const code = (renameError as NodeJS.ErrnoException).code;
+      if (code !== 'EBUSY' && code !== 'EXDEV') throw renameError;
+      await fs.writeFile(file, payload);
+      await fs.rm(tempFile, { force: true });
+    }
   } catch (e) {
+    await fs.rm(tempFile, { force: true }).catch(() => {});
     // Fail silently in production to not break features
     console.error(`Failed to update stat ${metric}`, e);
   }
+}
+
+/**
+ * Adds an arbitrary delta to a numeric counter.
+ * Used for token accounting where each request contributes a variable amount.
+ * Updates are serialized through an in-process queue; failures are logged, not thrown.
+ */
+export function addToCounter(metric: keyof Stats, delta: number): Promise<void> {
+  const update = writeQueue.then(() => applyDelta(metric, delta));
+  writeQueue = update;
+  return update;
 }

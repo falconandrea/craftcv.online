@@ -6,12 +6,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { metric } = body;
 
-    if (
-      metric === "cv_created" ||
-      metric === "ai_messages" ||
-      metric === "pdf_uploaded" ||
-      metric === "ats_tests"
-    ) {
+    // Only the metric the client actually reports. The others are counted
+    // server-side by their own routes, so accepting them here would let any
+    // caller inflate those counters.
+    if (metric === "cv_created") {
       // Fire and forget, don't wait for the file to be written to return 204
       incrementCounter(metric).catch((e) =>
         console.error(`[Stats API] Background write failed for ${metric}: ${e}`)
