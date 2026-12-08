@@ -24,9 +24,11 @@ const native = { AI_OPTIMIZE_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "test", A
 function response(stop_reason: string = "end_turn", content = [{ type: "text", text: json }]) {
   return { stop_reason, content, usage: { input_tokens: 123, output_tokens: 45 } };
 }
+let clientCounter = 0;
 async function request(messages: unknown = history) {
+  // A distinct client key per request keeps the route's rate limiter out of these provider tests.
   return POST(new NextRequest("http://localhost/api/ai/optimize", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-for": `10.3.0.${++clientCounter}` },
     body: JSON.stringify({ messages, cvData: defaultCVState }),
   }));
 }

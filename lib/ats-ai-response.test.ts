@@ -14,6 +14,10 @@ describe("parseModelResponse", () => {
     expect(parseModelResponse('Sure! {"score":80} Hope this helps.')).toEqual({ score: 80 });
   });
 
+  it("recovers JSON after a garbage prefix that contains a stray brace", () => {
+    expect(parseModelResponse('{#start#\n{"score":80}')).toEqual({ score: 80 });
+  });
+
   it("throws when there is no JSON at all", () => {
     expect(() => parseModelResponse("I cannot help with that.")).toThrow();
   });

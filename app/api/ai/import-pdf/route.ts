@@ -4,6 +4,10 @@ import OpenAI from "openai";
 import { PDFParse } from "pdf-parse";
 import { incrementCounter } from "@/lib/stats";
 import { IMPORT_PDF_SYSTEM_PROMPT } from "@/lib/ai/prompts/import-pdf";
+import { parseJsonObject } from "@/lib/ai/parse-model-response";
+import { safeErrorMetadata } from "@/lib/ai/providers/types";
+import { hasImportedContent, sanitizeImportedCV } from "@/lib/cv/sanitize-imported-cv";
+import { clientKey, rateLimit } from "@/lib/rate-limit";
 
 // Force dynamic — pdf-parse cannot run during static page collection
 export const dynamic = "force-dynamic";
@@ -12,39 +16,9 @@ export const dynamic = "force-dynamic";
 // System prompt lives in lib/ai/prompts/import-pdf.ts (audited 2026-10).
 // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// JSON parsing — handles models that wrap JSON in markdown code fences
-// ---------------------------------------------------------------------------
-function parseModelResponse(raw: string): Record<string, unknown> {
-  // 1. Direct parse
-  try {
-    return JSON.parse(raw);
-  } catch {
-    /* fall through */
-  }
-
-  // 2. Strip markdown code fences ```json ... ```
-  const fenceMatch = raw.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
-  if (fenceMatch) {
-    try {
-      return JSON.parse(fenceMatch[1].trim());
-    } catch {
-      /* fall through */
-    }
-  }
-
-  // 3. Find first {...} block
-  const braceMatch = raw.match(/\{[\s\S]*\}/);
-  if (braceMatch) {
-    try {
-      return JSON.parse(braceMatch[0]);
-    } catch {
-      /* fall through */
-    }
-  }
-
-  return {};
-}
+/** One LLM call per import; same order of magnitude as the ATS analyzer quota. */
+const RATE_LIMIT_MAX = 10;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
 // ---------------------------------------------------------------------------
 // POST /api/ai/import-pdf
@@ -53,6 +27,19 @@ function parseModelResponse(raw: string): Record<string, unknown> {
 // ---------------------------------------------------------------------------
 export async function POST(req: NextRequest) {
   try {
+    // Rate limit first: PDF parsing and the LLM call are the expensive parts.
+    const limit = rateLimit(
+      `import-pdf:${clientKey(req.headers)}`,
+      RATE_LIMIT_MAX,
+      RATE_LIMIT_WINDOW_MS
+    );
+    if (!limit.ok) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfter) } }
+      );
+    }
+
     const baseURL = process.env.AI_PROVIDER_BASE_URL;
     const apiKey = process.env.AI_PROVIDER_API_KEY;
     const model = process.env.AI_PROVIDER_MODEL;
@@ -98,8 +85,14 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     const parser = new PDFParse({ data: buffer });
-    const pdfData = await parser.getText();
-    const extractedText = pdfData.text?.trim();
+    let extractedText: string | undefined;
+    try {
+      const pdfData = await parser.getText();
+      extractedText = pdfData.text?.trim();
+    } finally {
+      // Release the underlying pdf.js document and worker resources.
+      await parser.destroy();
+    }
 
     if (!extractedText) {
       return NextResponse.json(
@@ -135,10 +128,11 @@ ${truncatedText}
     });
 
     const rawContent = completion.choices[0]?.message?.content ?? "{}";
-    const parsed = parseModelResponse(rawContent);
+    // Only well-formed sections survive; malformed model output is dropped.
+    const parsed = sanitizeImportedCV(parseJsonObject(rawContent));
 
     // --- 4. Basic validation ---
-    if (!parsed.personalInfo && !parsed.experience && !parsed.skills) {
+    if (!hasImportedContent(parsed)) {
       return NextResponse.json(
         {
           error:
@@ -152,7 +146,7 @@ ${truncatedText}
 
     return NextResponse.json({ data: parsed });
   } catch (error) {
-    console.error("[AI Import PDF] Error:", error);
+    console.error("[AI Import PDF] Error:", safeErrorMetadata(error));
     return NextResponse.json(
       {
         error:
