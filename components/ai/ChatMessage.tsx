@@ -9,6 +9,7 @@ import { summarizeChanges } from "@/lib/ai/summarize-changes";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { AiDiffModal } from "./AiDiffModal";
+import { ChatMarkdown } from "./ChatMarkdown";
 import { isPatchStale } from "@/lib/ai/patch-staleness";
 import { useCVStore } from "@/state/store";
 
@@ -193,13 +194,14 @@ export function ChatMessage({ message, onApply, onSkip }: ChatMessageProps) {
                 <div className={cn("flex max-w-[80%] flex-col gap-2", isUser ? "items-end" : "items-start")}>
                     <div
                         className={cn(
-                            "rounded-lg px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap font-mono",
+                            "rounded-lg px-4 py-2.5 text-sm leading-relaxed font-mono",
                             isUser
-                                ? "bg-[#ff00aa]/10 text-zinc-200 border border-[#ff00aa]/20 rounded-tr-sm"
+                                ? "bg-[#ff00aa]/10 text-zinc-200 border border-[#ff00aa]/20 rounded-tr-sm whitespace-pre-wrap"
                                 : "bg-[#050508] border border-zinc-800/60 text-zinc-300 rounded-tl-sm"
                         )}
                     >
-                        {message.content}
+                        {/* User text stays verbatim (pasted job descriptions); AI replies render light Markdown. */}
+                        {isUser ? message.content : <ChatMarkdown content={message.content} />}
                     </div>
 
                     {/* Proposed changes: summary + actions */}
