@@ -44,12 +44,21 @@
 2. Validate the external config items above.
 3. Run the pending live AI checks when credentials are available.
 
+## Product Backlog (ideas, not scheduled)
+- **Stats dashboard** (user-approved idea, 2026-12-08, deferred):
+  - Internal `/admin/stats` page protected by a token from `.env`, reading `data/stats.json`. Use: monitor AI token cost and grounding blocks without SSH.
+  - Public counters (e.g. "CVs created" on the landing) only once the numbers are high enough to work as social proof (hundreds or more).
+
 ## Reference
 - **GA4**: Cloud project `tonal-vector-411821`, property `properties/527709768` (craftcv.online, Europe/Rome). A read-only GA4 MCP is configured in Codex. Baseline through 2026-10-14: 101 active users, 103 sessions, zero key events.
 - **`cv-test-openrouter.json`** (root): synthetic Italian CV for manual OpenRouter tests, also used by `lib/json-handler.test.ts`. Keep it.
 - **Feature specs**: `.ai/features/<slug>/`.
 
 ## Recent Achievements (newest first)
+- [x] **2026-12-08 Chat Markdown + CI actions** (uncommitted):
+  - AI Coach replies render light Markdown (bold, italics, inline code, headings, bold-only title lines, lists) through a dependency-free parser that builds React elements only (`lib/ai/chat-markdown.ts`, `components/ai/ChatMarkdown.tsx`). User messages stay verbatim.
+  - Deploy workflow moved to the Node 24 action majors: `checkout@v7`, `setup-buildx@v4`, `login@v4`, `build-push@v7`.
+  - Pending: visual check of a real reply in the chat; first deploy run on the new actions.
 - [x] **2026-12-08 Code-review hardening**:
   - rate limits on optimize (30/10 min) and import-pdf (10/10 min), plus optimize input caps (413) and `cvData` validation (400);
   - stale AI proposals force diff review (`lib/ai/patch-staleness.ts`);
