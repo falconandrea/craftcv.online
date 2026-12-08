@@ -1,5 +1,7 @@
 # 🚀 Launch & Feedback Strategy
 
+> **Historical.** Tracking setup and the first Reddit posts are done. The current positioning and distribution plan is [online-positioning/plan.md](../features/online-positioning/plan.md).
+
 ## 1. Preparation (Tracking & Compliance)
 Before sharing the link to the public, it is fundamental to set up the appropriate tracking and compliance tools to monitor traffic and gather actionable data.
 

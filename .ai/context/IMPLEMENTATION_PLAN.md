@@ -1,5 +1,7 @@
 # 📅 Implementation Plan
 
+> **Historical.** All phases are complete. Current state lives in `.ai/memory/progress.md`; the follow-up positioning work is in [online-positioning/plan.md](../features/online-positioning/plan.md).
+
 ## Phase 1: Foundation & Cleanup
 - [x] Review `package.json` dependencies.
 - [x] Ensure Docker build works locally.
@@ -33,11 +35,11 @@
 - [x] Production deployment to `craftcv.online`.
 
 ## Phase 6: Launch & Feedback Strategy
-- [ ] Implement Analytics & Tracking:
-    - [ ] Google Tag Manager (GTM).
-    - [ ] Google Analytics 4 (GA4).
-    - [ ] CookieYes integration for compliance.
-    - [ ] Google Search Console validation.
-- [ ] Community Launch:
-    - [ ] Prepare Reddit posts (e.g. for `r/resumes`, `r/SideProject`).
-    - [ ] Gather initial feedback and monitor analytics.
+- [x] Implement Analytics & Tracking:
+    - [x] Google Tag Manager (GTM).
+    - [x] Google Analytics 4 (GA4).
+    - [x] CookieYes integration for compliance.
+    - [x] Google Search Console validation.
+- [x] Community Launch:
+    - [x] Prepare Reddit posts (e.g. for `r/resumes`, `r/SideProject`).
+    - [x] Gather initial feedback and monitor analytics.

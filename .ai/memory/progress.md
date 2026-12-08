@@ -45,6 +45,7 @@
 3. Run the pending live AI checks when credentials are available.
 
 ## Product Backlog (ideas, not scheduled)
+- **Online positioning plan** (user-approved direction, 2026-12-08, not started): brand disambiguation, README showcase, case study, ATS content pages, distribution. Plan and GSC baseline: [plan.md](../features/online-positioning/plan.md).
 - **Stats dashboard** (user-approved idea, 2026-12-08, deferred):
   - Internal `/admin/stats` page protected by a token from `.env`, reading `data/stats.json`. Use: monitor AI token cost and grounding blocks without SSH.
   - Public counters (e.g. "CVs created" on the landing) only once the numbers are high enough to work as social proof (hundreds or more).
