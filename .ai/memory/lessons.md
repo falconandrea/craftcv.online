@@ -29,6 +29,8 @@ Format:
 
 ## 📚 Lessons Log
 
+- [2026-12-08] [AI Integration] A pending AI patch replaces whole sections: record the affected sections at request time and force diff review when the CV changed since. Refs: [patch-staleness.ts](../../lib/ai/patch-staleness.ts), [ChatMessage.tsx](../../components/ai/ChatMessage.tsx)
+
 - [2026-10-07] [AI Integration] Optimize validation errors must omit patches, and flagged quick APPLY must route through diff review; separate telemetry failure from validation. Refs: [validation-failure.test.ts](../../app/api/ai/optimize/validation-failure.test.ts), [ChatMessage.test.ts](../../components/ai/ChatMessage.test.ts)
 
 - [2026-10-01] [AI Integration] Every untrusted-input prompt surface needs its own explicit untrusted-data boundary — defenses drifted to import-pdf only while JD/ATS lacked one. Refs: [AI_PROMPTS.md](../../docs/AI_PROMPTS.md), [prompts.test.ts](../../lib/ai/prompts/prompts.test.ts)
