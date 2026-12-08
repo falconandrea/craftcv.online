@@ -9,6 +9,7 @@ import { summarizeChanges } from "@/lib/ai/summarize-changes";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { AiDiffModal } from "./AiDiffModal";
+import { isPatchStale } from "@/lib/ai/patch-staleness";
 import { useCVStore } from "@/state/store";
 
 interface ChatMessageProps {
@@ -161,7 +162,11 @@ export function ChatMessage({ message, onApply, onSkip }: ChatMessageProps) {
 
     const hasPendingChanges =
         message.groundingStatus !== "failed" && effectivePatch && Object.keys(effectivePatch).length > 0 && message.changeStatus === "pending";
-    const requiresReview = !!message.groundingReport && hasGroundingFlags(message.groundingReport);
+    // The CV changed since the proposal was generated: applying it would replace
+    // whole sections and could overwrite those edits, so quick-apply is disabled.
+    const isStale = isPatchStale(message.baseSections, cv);
+    const requiresReview =
+        (!!message.groundingReport && hasGroundingFlags(message.groundingReport)) || isStale;
 
     const changeSummary = hasPendingChanges
         ? summarizeChanges(effectivePatch, cv)
@@ -215,6 +220,12 @@ export function ChatMessage({ message, onApply, onSkip }: ChatMessageProps) {
                                         ))}
                                     </ul>
                                 </div>
+                            )}
+
+                            {isStale && (
+                                <p role="alert" className="px-3 pt-2 text-xs font-mono text-amber-400">
+                                    Your CV changed after this suggestion was generated. Review the diff before applying: it replaces whole sections.
+                                </p>
                             )}
 
                             {/* Action buttons */}
