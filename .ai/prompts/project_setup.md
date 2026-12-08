@@ -14,7 +14,7 @@ CRITICAL RULES:
 4. At the end, create all documentation files in .ai/context/ folder
 5. Only switch to ACTING MODE after I explicitly approve
 
-Follow the interrogation framework in .ai/AGENTS.md and ask me questions in this order:
+Ask the project setup questions below in order:
 
 ---
 

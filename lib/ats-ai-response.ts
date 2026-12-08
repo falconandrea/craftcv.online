@@ -7,6 +7,8 @@
  * only report.
  */
 
+import { parseJsonObject } from "@/lib/ai/parse-model-response";
+
 export type FeedbackCategory = "formatting" | "impact" | "keyword" | "missing_info";
 export type FeedbackStatus = "passed" | "warning" | "failed";
 
@@ -47,18 +49,11 @@ export interface AiEvaluation {
   feedback: FeedbackItem[];
 }
 
-/** Pull a JSON object out of a raw completion, tolerating code fences. */
+/** Pull a JSON object out of a raw completion, tolerating fences and garbage prefixes. */
 export function parseModelResponse(raw: string): Record<string, unknown> {
-  try { return JSON.parse(raw); } catch { /* fall through */ }
-  const fenceMatch = raw.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
-  if (fenceMatch) {
-    try { return JSON.parse(fenceMatch[1].trim()); } catch { /* fall through */ }
-  }
-  const braceMatch = raw.match(/\{[\s\S]*\}/);
-  if (braceMatch) {
-    try { return JSON.parse(braceMatch[0]); } catch { /* fall through */ }
-  }
-  throw new Error("Could not parse JSON from AI response.");
+  const parsed = parseJsonObject(raw);
+  if (!parsed) throw new Error("Could not parse JSON from AI response.");
+  return parsed;
 }
 
 function toScore(value: unknown): number | null {

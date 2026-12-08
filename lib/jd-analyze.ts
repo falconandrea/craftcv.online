@@ -9,33 +9,15 @@
 import OpenAI from "openai";
 import type { KeywordAnalysis, KeywordMatchDetail, GapReport, KeywordCategory, KeywordImportance } from "@/lib/jd-types";
 import { JD_EXTRACT_SYSTEM_PROMPT } from "@/lib/ai/prompts/jd-extract";
+import { parseJsonObject } from "@/lib/ai/parse-model-response";
 
 // ─── Stage 1: LLM Keyword Extraction ───────────────────────────────────
 // System prompt lives in lib/ai/prompts/jd-extract.ts (audited 2026-10).
 
-function parseModelResponse(raw: string): Record<string, unknown> {
-  try {
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    /* fall through */
-  }
-  const fenceMatch = raw.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
-  if (fenceMatch) {
-    try {
-      return JSON.parse(fenceMatch[1].trim()) as Record<string, unknown>;
-    } catch {
-      /* fall through */
-    }
-  }
-  const braceMatch = raw.match(/\{[\s\S]*\}/);
-  if (braceMatch) {
-    try {
-      return JSON.parse(braceMatch[0]) as Record<string, unknown>;
-    } catch {
-      /* fall through */
-    }
-  }
-  throw new Error("Could not parse JSON from AI response.");
+export function parseModelResponse(raw: string): Record<string, unknown> {
+  const parsed = parseJsonObject(raw);
+  if (!parsed) throw new Error("Could not parse JSON from AI response.");
+  return parsed;
 }
 
 function validateKeywordAnalysis(raw: Record<string, unknown>): KeywordAnalysis {
@@ -141,7 +123,9 @@ export function computeGapReport(keywords: KeywordAnalysis, cvText: string): Gap
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
 
-    const regex = new RegExp(`\\b${escapeRegex(keyword)}\\b`, "i");
+    // Lookarounds instead of \b: \b needs a word character at the keyword edge,
+    // so it never matches keywords like "C++", "C#" or ".NET".
+    const regex = new RegExp(`(?<![\\w])${escapeRegex(keyword)}(?![\\w])`, "i");
     const found = regex.test(cvText);
 
     if (skill.importance === "must_have") {

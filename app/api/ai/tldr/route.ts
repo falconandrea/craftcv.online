@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { TLDR_SYSTEM_PROMPT } from "@/lib/ai/prompts/tldr";
 import { evaluateTldr } from "@/lib/ai/tldr-validation";
+import { safeErrorMetadata } from "@/lib/ai/providers/types";
 
 export const maxDuration = 60;
 
@@ -83,7 +84,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "AI returned an invalid summary. Please try again." }, { status: 502 });
     }
     return NextResponse.json({ tldr: evaluation.tldr });
-  } catch {
+  } catch (error) {
+    console.error("[AI TLDR] Generation failed", { kind, ...safeErrorMetadata(error) });
     return NextResponse.json({ error: "Could not generate the summary. Please try again." }, { status: 502 });
   }
 }

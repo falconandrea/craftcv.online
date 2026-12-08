@@ -8,6 +8,7 @@ import { rateLimit, clientKey } from "@/lib/rate-limit";
 import { evaluationFromCompletion, type AiEvaluation } from "@/lib/ats-ai-response";
 import { MAX_PDF_BYTES, MAX_JD_CHARS } from "@/lib/ats-constants";
 import { ANALYZE_ATS_SYSTEM_PROMPT } from "@/lib/ai/prompts/analyze-ats";
+import { safeErrorMetadata } from "@/lib/ai/providers/types";
 
 export const maxDuration = 60; // Increase max duration for Vercel if needed
 
@@ -44,10 +45,10 @@ export async function POST(req: NextRequest) {
     }
 
     const formData = await req.formData();
-    const pdfFile = formData.get("pdf") as File | null;
+    const pdfFile = formData.get("pdf");
     const rawJobDescription = formData.get("jobDescription");
 
-    if (!pdfFile) {
+    if (!(pdfFile instanceof File)) {
       return NextResponse.json({ error: "Missing PDF file." }, { status: 400 });
     }
 
@@ -75,10 +76,15 @@ export async function POST(req: NextRequest) {
     let parsedText = "";
     try {
       const parser = new PDFParse({ data: buffer });
-      const pdfData = await parser.getText();
-      parsedText = pdfData.text?.trim() || "";
+      try {
+        const pdfData = await parser.getText();
+        parsedText = pdfData.text?.trim() || "";
+      } finally {
+        // Release the underlying pdf.js document and worker resources.
+        await parser.destroy();
+      }
     } catch (err) {
-      console.error("[ATS Score] PDF Parse Error:", err);
+      console.error("[ATS Score] PDF Parse Error:", safeErrorMetadata(err));
       return NextResponse.json({ error: "Could not parse text from the uploaded PDF." }, { status: 400 });
     }
 
@@ -104,7 +110,7 @@ export async function POST(req: NextRequest) {
         incrementCounter("jd_analyze").catch(() => {});
       } catch (err) {
         // Fail open — don't break ATS test if keyword engine fails
-        console.error("[ATS Score] Keyword gap analysis failed (non-fatal):", err);
+        console.error("[ATS Score] Keyword gap analysis failed (non-fatal):", safeErrorMetadata(err));
       }
     }
 
@@ -157,10 +163,11 @@ export async function POST(req: NextRequest) {
         const rawContent = completion.choices[0]?.message?.content ?? "{}";
         evaluation = evaluationFromCompletion(rawContent);
         if (!evaluation) {
-          console.error("[ATS Score] AI response did not contain a usable score:", rawContent.slice(0, 500));
+          // Content-free on purpose: the raw completion can echo the CV.
+          console.error("[ATS Score] AI response did not contain a usable score:", { contentChars: rawContent.length });
         }
       } catch (err) {
-        console.error("[ATS Score] AI evaluation failed (non-fatal):", err);
+        console.error("[ATS Score] AI evaluation failed (non-fatal):", safeErrorMetadata(err));
       }
     } else {
       console.warn("[ATS Score] AI provider not configured — serving deterministic report only.");
@@ -187,7 +194,7 @@ export async function POST(req: NextRequest) {
       textTruncated: wasTruncated,
     });
   } catch (error) {
-    console.error("[ATS Score API] Error:", error);
+    console.error("[ATS Score API] Error:", safeErrorMetadata(error));
     return NextResponse.json(
       { error: "Something went wrong while analyzing the ATS score. Please try again." },
       { status: 500 }

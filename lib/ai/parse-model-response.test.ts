@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseModelResponse, findFirstJsonObject } from "./parse-model-response";
+import { parseModelResponse, findFirstJsonObject, parseJsonObject } from "./parse-model-response";
 
 describe("findFirstJsonObject — balanced brace matching", () => {
     it("returns the JSON object when text is just the object", () => {
@@ -102,5 +102,22 @@ describe("parseModelResponse", () => {
         const parsed = parseModelResponse(raw);
         expect(parsed.message).toBe("I replaced {old} with {new}");
         expect(parsed.proposedChanges).toEqual({ summary: "x" });
+    });
+});
+
+describe("parseJsonObject", () => {
+    it("parses clean JSON and fenced JSON", () => {
+        expect(parseJsonObject('{"a":1}')).toEqual({ a: 1 });
+        expect(parseJsonObject('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    });
+
+    it("recovers the object after a garbage prefix containing a stray brace", () => {
+        expect(parseJsonObject('{#start#\n{"a":{"b":2}}')).toEqual({ a: { b: 2 } });
+    });
+
+    it("returns null when no JSON object can be recovered", () => {
+        expect(parseJsonObject("no json here")).toBeNull();
+        expect(parseJsonObject("[1,2,3]")).toBeNull();
+        expect(parseJsonObject('"just a string"')).toBeNull();
     });
 });

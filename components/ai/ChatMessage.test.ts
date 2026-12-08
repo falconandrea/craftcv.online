@@ -54,6 +54,25 @@ describe("ChatMessage apply/review actions", () => {
     expect(renderAndApply(report)).not.toHaveBeenCalled();
     expect(setOpen).toHaveBeenCalledWith(true);
   });
+  it("forces diff review when the CV changed after the proposal was generated", () => {
+    const onApply = vi.fn();
+    // defaultCVState.summary is "", so a baseline of "Old summary" means the user edited it.
+    const message: AiMessage = { ...baseMessage, baseSections: { summary: "Old summary" } };
+    const html = renderToStaticMarkup(React.createElement(ChatMessage, { message, onApply }));
+    expect(html).toContain("Your CV changed after this suggestion was generated");
+    const action = buttons.find(button => /APPLY|REVIEW/.test(button.label));
+    expect(action?.label).toContain("REVIEW");
+    action?.onClick?.();
+    expect(onApply).not.toHaveBeenCalled();
+    expect(setOpen).toHaveBeenCalledWith(true);
+  });
+  it("keeps quick apply when the affected sections are unchanged since the request", () => {
+    const onApply = vi.fn();
+    const message: AiMessage = { ...baseMessage, baseSections: { summary: "" } };
+    renderToStaticMarkup(React.createElement(ChatMessage, { message, onApply }));
+    buttons.find(button => /APPLY|REVIEW/.test(button.label))?.onClick?.();
+    expect(onApply).toHaveBeenCalledWith(baseMessage.proposedChanges);
+  });
   it("shows an actionable warning and no apply actions for a failed validation, even if a patch is present", () => {
     const onApply = vi.fn();
     const html = renderToStaticMarkup(React.createElement(ChatMessage, {

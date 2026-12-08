@@ -11,6 +11,7 @@ import type { CVState } from "@/state/types";
 import { sendAiMessage, type ApiMessage } from "@/lib/ai-client";
 import { useCVStore } from "@/state/store";
 import { markEditorStarted, trackAnalyticsEvent } from "@/lib/analytics";
+import { snapshotPatchSections } from "@/lib/ai/patch-staleness";
 
 export const INITIAL_AI_MESSAGE: AiMessage = {
     id: "initial",
@@ -98,11 +99,17 @@ export function AiOptimizePanel({ messages, onMessagesChange, onLoadingChange }:
                 });
             }
 
+            const proposedChanges = response.error || response.groundingStatus === "failed"
+                ? undefined
+                : (response.proposedChanges as CVPatch | undefined);
+
             const assistantMessage: AiMessage = {
                 id: `assistant-${Date.now()}`,
                 role: "assistant",
                 content: response.error ? `⚠️ ${response.error}` : response.content,
-                proposedChanges: response.error || response.groundingStatus === "failed" ? undefined : (response.proposedChanges as CVPatch | undefined),
+                proposedChanges,
+                // Sections as they were when the request was sent, to detect later edits.
+                baseSections: proposedChanges ? snapshotPatchSections(proposedChanges, cvSnapshot) : undefined,
                 changeStatus: response.proposedChanges && !response.error && response.groundingStatus !== "failed" ? "pending" : undefined,
                 groundingReport: response.error ? undefined : response.groundingReport,
                 groundingStatus: response.error ? undefined : response.groundingStatus,

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useCVStore } from "@/state/store";
 import { importCVFromJSON } from "@/lib/json-handler";
-import { normalizeImportedPersonalInfo } from "@/lib/url";
+import { applyImportedCV } from "@/lib/cv/apply-imported-cv";
 import { toast } from "sonner";
 import type { CVState } from "@/state/types";
 import { trackAnalyticsEvent } from "@/lib/analytics";
@@ -68,25 +68,8 @@ export default function DashboardPage() {
           return;
         }
 
-        const data = json.data as Partial<CVState>;
-
-        // Normalize contacts/links and fill missing phone/timezone
-        if (data.personalInfo) {
-          data.personalInfo = normalizeImportedPersonalInfo(data.personalInfo);
-        }
-
-        // Populate the store
-        if (data.personalInfo) cv.setPersonalInfo(data.personalInfo);
-        if (data.summary) cv.setSummary(data.summary);
-        if (data.experience) cv.setExperience(data.experience);
-        if (data.skills) cv.setSkills(data.skills);
-        if (data.certifications) cv.setCertifications(data.certifications);
-        if (data.projects) cv.setProjects(data.projects);
-        if (data.education) cv.setEducation(data.education);
-        if (data.languages) cv.setLanguages(data.languages);
-        if (data.cvLanguage === "it" || data.cvLanguage === "en") {
-          cv.setCVLanguage(data.cvLanguage);
-        }
+        // The server already coerced the model output to a well-formed shape.
+        applyImportedCV(json.data as Partial<CVState>, cv);
 
         trackAnalyticsEvent({ name: "resume_import_completed", import_source: "pdf" });
 
@@ -116,18 +99,7 @@ export default function DashboardPage() {
     if (!file) return;
 
     try {
-      await importCVFromJSON(file, (data) => {
-        cv.setPersonalInfo(data.personalInfo);
-        cv.setSummary(data.summary);
-        cv.setExperience(data.experience);
-        cv.setSkills(data.skills);
-        cv.setCertifications(data.certifications);
-        cv.setProjects(data.projects);
-        cv.setEducation(data.education);
-        if (data.languages) cv.setLanguages(data.languages);
-        if (data.customSection) cv.setCustomSection(data.customSection);
-        if (data.cvLanguage) cv.setCVLanguage(data.cvLanguage);
-      });
+      await importCVFromJSON(file, (data) => applyImportedCV(data, cv));
       trackAnalyticsEvent({ name: "resume_import_completed", import_source: "json" });
       toast.success("CV data imported successfully!");
       router.push("/editor");

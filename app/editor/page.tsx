@@ -36,6 +36,7 @@ import {
 import { useCVStore } from "@/state/store";
 import { generateAndDownloadPDF } from "@/lib/pdf-generator";
 import { exportCVAsJSON, importCVFromJSON } from "@/lib/json-handler";
+import { applyImportedCV } from "@/lib/cv/apply-imported-cv";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Footer } from "@/components/layout/Footer";
 import { cn } from "@/lib/utils";
@@ -115,11 +116,13 @@ export default function EditorPage() {
     personalInfo.fullName.trim().length > 0 ||
     personalInfo.email.trim().length > 0;
 
+  // Empty names must fall back to a plain filename instead of "-cv.pdf".
+  const fileNameBase = personalInfo.fullName.trim().replace(/\s+/g, "-");
+
   const handleGeneratePDF = async () => {
     setIsGenerating(true);
     try {
-      const filename =
-        `${personalInfo.fullName.replace(/\s+/g, "-")}-cv.pdf` || "cv.pdf";
+      const filename = fileNameBase ? `${fileNameBase}-cv.pdf` : "cv.pdf";
       await generateAndDownloadPDF({ personalInfo, summary, experience, skills, certifications, projects, education, languages, customSection, cvLanguage }, filename);
 
       // Track the generation anonymously
@@ -139,9 +142,7 @@ export default function EditorPage() {
 
   const handleExportJSON = () => {
     try {
-      const filename =
-        `${personalInfo.fullName.replace(/\s+/g, "-")}-cv-data.json` ||
-        "cv-data.json";
+      const filename = fileNameBase ? `${fileNameBase}-cv-data.json` : "cv-data.json";
       exportCVAsJSON({ personalInfo, summary, experience, skills, certifications, projects, education, languages, customSection, cvLanguage }, filename);
     } catch (error) {
       console.error("Failed to export JSON:", error);
@@ -157,18 +158,20 @@ export default function EditorPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      await importCVFromJSON(file, (data) => {
-        setPersonalInfo(data.personalInfo);
-        setSummary(data.summary);
-        setExperience(data.experience);
-        setSkills(data.skills);
-        setCertifications(data.certifications);
-        setProjects(data.projects);
-        setEducation(data.education);
-        if (data.languages) setLanguages(data.languages);
-        if (data.customSection) setCustomSection(data.customSection);
-        if (data.cvLanguage) setCVLanguage(data.cvLanguage);
-      });
+      await importCVFromJSON(file, (data) =>
+        applyImportedCV(data, {
+          setPersonalInfo,
+          setSummary,
+          setExperience,
+          setSkills,
+          setCertifications,
+          setProjects,
+          setEducation,
+          setLanguages,
+          setCustomSection,
+          setCVLanguage,
+        })
+      );
       trackAnalyticsEvent({ name: "resume_import_completed", import_source: "json" });
       toast.success("CV data imported successfully!");
     } catch (error) {

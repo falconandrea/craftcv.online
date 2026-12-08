@@ -10,6 +10,7 @@ import { buildQuickReference, toPromptString } from "@/lib/cv/quick-reference";
 import { buildCvContext } from "@/lib/ai/context-selection";
 import { estimateTokens } from "@/lib/ai/token-estimator";
 import { parseModelResponse } from "@/lib/ai/parse-model-response";
+import { clientKey, rateLimit } from "@/lib/rate-limit";
 import {
   OPTIMIZE_SYSTEM_PROMPT,
   buildLanguageInstruction,
@@ -17,6 +18,26 @@ import {
 } from "@/lib/ai/prompts/optimize";
 
 // (Language detection heuristic removed in favor of explicit user setting cvLanguage)
+
+/** One LLM call per request; chat usage is bursty, so the quota is moderate. */
+const RATE_LIMIT_MAX = 30;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+
+/** Input caps, sized above normal use (a pasted JD is well under 15k chars). */
+const MAX_MESSAGES = 100;
+const MAX_MESSAGE_CHARS = 15000;
+const MAX_CV_JSON_CHARS = 100000;
+
+/** Array sections the grounding, snapshot and context code iterate over. */
+const REQUIRED_CV_ARRAYS = [
+  "experience", "skills", "certifications", "projects", "education", "languages",
+] as const;
+
+function isValidCvData(value: unknown): value is CVState {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const cv = value as Record<string, unknown>;
+  return REQUIRED_CV_ARRAYS.every(key => Array.isArray(cv[key]));
+}
 
 // ---------------------------------------------------------------------------
 // System prompt lives in lib/ai/prompts/optimize.ts (audited 2026-10).
@@ -29,12 +50,25 @@ import {
 // ---------------------------------------------------------------------------
 export async function POST(req: NextRequest) {
   try {
+    // Rate limit first: it must run before any parsing or provider work.
+    const limit = rateLimit(
+      `optimize:${clientKey(req.headers)}`,
+      RATE_LIMIT_MAX,
+      RATE_LIMIT_WINDOW_MS
+    );
+    if (!limit.ok) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfter) } }
+      );
+    }
+
     const provider = resolveOptimizeProvider();
 
     const body = await req.json();
-    const { messages, cvData } = body as {
+    const { messages, cvData } = (body ?? {}) as {
       messages: Array<{ role: "user" | "assistant"; content: string }>;
-      cvData: CVState;
+      cvData: unknown;
     };
 
     if (!Array.isArray(messages) || messages.some(message =>
@@ -45,6 +79,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Invalid request: messages must contain only user/assistant roles with string content." },
         { status: 400 }
+      );
+    }
+
+    if (!isValidCvData(cvData)) {
+      return NextResponse.json(
+        { error: "Invalid request: cvData must be a CV object with its section arrays." },
+        { status: 400 }
+      );
+    }
+
+    const cvJson = JSON.stringify(cvData);
+    if (
+      messages.length > MAX_MESSAGES ||
+      messages.some(message => message.content.length > MAX_MESSAGE_CHARS) ||
+      cvJson.length > MAX_CV_JSON_CHARS
+    ) {
+      return NextResponse.json(
+        { error: "Request too large. Shorten the conversation, message or CV content and try again." },
+        { status: 413 }
       );
     }
 
@@ -61,7 +114,7 @@ export async function POST(req: NextRequest) {
     // so the snapshot savings ratio is measurable in aggregate stats.
     // Best-effort: must never throw or block the request.
     const snapshotTokens = estimateTokens(snapshotStr);
-    const fullJsonTokens = estimateTokens(JSON.stringify(cvData));
+    const fullJsonTokens = estimateTokens(cvJson);
     const tokensAvoided = Math.max(0, fullJsonTokens - snapshotTokens);
 
     // Language-aware context selection (lib/ai/context-selection.ts):

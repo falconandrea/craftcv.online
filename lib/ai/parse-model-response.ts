@@ -76,6 +76,40 @@ export function findFirstJsonObject(text: string): string | null {
     return null;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Extracts a JSON object from a raw LLM completion, or returns null when none
+ * can be recovered. Strategies, in order: direct parse, markdown code fence,
+ * then balanced-brace extraction (`findFirstJsonObject`), so a stray `{` in a
+ * garbage prefix cannot poison the result the way a greedy `\{[\s\S]*\}`
+ * regex does. Shared by the PDF import, JD keyword and ATS evaluation parsers.
+ */
+export function parseJsonObject(raw: string): Record<string, unknown> | null {
+    const attempt = (text: string): Record<string, unknown> | null => {
+        try {
+            const value: unknown = JSON.parse(text);
+            return isPlainObject(value) ? value : null;
+        } catch {
+            return null;
+        }
+    };
+
+    const direct = attempt(raw);
+    if (direct) return direct;
+
+    const fenceMatch = raw.match(/```(?:json)?\s*\n?([\s\S]*?)\n?```/);
+    if (fenceMatch) {
+        const fenced = attempt(fenceMatch[1].trim());
+        if (fenced) return fenced;
+    }
+
+    const extracted = findFirstJsonObject(raw);
+    return extracted ? attempt(extracted) : null;
+}
+
 /**
  * Parses a raw LLM response into a structured `{ message, proposedChanges }`.
  *

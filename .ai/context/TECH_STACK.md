@@ -24,6 +24,7 @@
 - **Database**: **NONE** (Local-first, JSON export/import)
 - **AI Provider**: DeepSeek / GLM (via OpenAI-compatible API if available, or direct SDK)
   - **Key Management**: Server-side Environment Variables (`.env`)
+- **AI Optimize provider (optional)**: Anthropic via `@anthropic-ai/sdk` `^0.132.0`, selected with `AI_OPTIMIZE_PROVIDER=anthropic` (`lib/ai/providers/`). The OpenAI-compatible client (`openai` `^6.22.0`) remains the default and serves the other AI routes.
 
 ## DevOps & Deployment
 - **Containerization**: Docker

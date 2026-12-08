@@ -1,15 +1,8 @@
 # AI Agent Operating System
 
 > **READ THIS FIRST**: This file tells AI how to work with this project.
-> 
-> 💡 **Note for Developers**: This project uses the shared AI agents/skills workflow from [agent-brains](https://github.com/falconandrea/agent-brains). 
-> If you want to enable the custom slash commands (`/start`, `/feature`) and the specialized skills, clone `agent-brains` and run `./setup.sh /path/to/craftcv.online nextjs` from the agent-brains directory.
-
-## Skills
-
-This project uses the skills.sh system for procedural best practices.
-To see installed skills: `npx skills list`
-To refresh project links: run `./setup.sh /path/to/craftcv.online nextjs` from agent-brains. Update shared skill content in agent-brains, not through project symlinks.
+>
+> Shared skills come from the global skill catalog installed on each machine. Do not edit them in this project.
 
 ## Code Rules
 
@@ -28,7 +21,7 @@ Load context **by area**, not "everything upfront". Read a file only if the task
 
 | Task area | Read / activate |
 |---|---|
-| General orientation | `AGENTS.md`, `.ai/context/TECH_STACK.md`, `.ai/memory/progress.md`, `.ai/memory/lessons.md` |
+| General orientation | `agents.md`, `.ai/context/TECH_STACK.md`, `.ai/memory/progress.md`, `.ai/memory/lessons.md` |
 | Next.js API / server code | `.ai/context/TECH_STACK.md` + `next-best-practices` |
 | React / Tailwind / JSX UI | `.ai/context/FRONTEND_GUIDELINES.md` (mandatory) + `frontend-design` + the one relevant UI skill |
 | Hard bug / regression | `diagnosing-bugs` |
@@ -62,7 +55,7 @@ Load context **by area**, not "everything upfront". Read a file only if the task
 **Trigger**: Start of session, new feature request, architectural decision
 
 **Actions**:
-- When explicitly invoked, use `/feature` for a substantial feature; ask questions in one batch and produce a PRD plus task list under `.ai/features/<name>/`
+- When explicitly invoked, use `spec-and-tasks` for substantial work
 - Propose solutions, DON'T implement
 - Update `.ai/context/` files with decisions
 - Get explicit "approved to implement" before switching to ACTING MODE
@@ -100,14 +93,14 @@ Load context **by area**, not "everything upfront". Read a file only if the task
 ## 📚 File Reference Map
 
 ### Session Start
-1. `AGENTS.md` (this file)
+1. `agents.md` (this file)
 2. `.ai/memory/progress.md` - what's done
 3. `.ai/memory/lessons.md` - what not to do
 4. `.ai/context/TECH_STACK.md` - which stack
 
 ### New Feature Workflow
-1. Explicit `/feature` invocation creates `.ai/features/<name>/prd-<name>.md` and `tasks-<name>.md`; approve both before implementation.
-2. Small fixes and configuration changes follow the direct path without a new PRD.
+1. Use `spec-and-tasks` to prepare `spec.md` and `tasks.md` under `.ai/features/<slug>/`. Obtain one joint approval and hand off to a fresh implementation session. Pi’s separate `/feature` command still produces the historical PRD and task filenames.
+2. Small fixes and configuration changes follow the direct path.
 3. Work through approved tasks, marking `[x]` on completion.
 4. Read `.ai/agents/issue-tracker.md` when creating or retrieving specs and implementation tickets.
 
@@ -142,24 +135,7 @@ After every task:
 - "Review this" → Enter REVIEW MODE
 - "Any lessons?" → Read lessons.md
 - "Debug this" → Enter DEBUG MODE
-- "New feature: [description]" → Discuss scope; invoke `/feature` explicitly for the full planning cycle
-
----
-
-## 🔁 Antigravity Workflows
-
-These slash commands are available when using the **Antigravity AI agent**. Each maps to a workflow file in `.agents/workflows/`.
-
-| Command | Workflow File | When to Use |
-|---------|--------------|-------------|
-| `/start` | `workflows/start.md` | Beginning of every work session — reads all memory files and summarises the project state |
-| `/setup` | `workflows/setup.md` | Starting a brand-new project — runs the full 8-phase interrogation and generates all `.ai/context/` docs |
-| `/feature` | `workflows/feature.md` | Adding a new feature — creates a PRD with clarifying questions, gets approval, then generates tasks |
-
-### When the agent should trigger each workflow automatically:
-- **Session start** → remind the user to run `/start` if memory files haven't been read yet
-- **New project detected** (empty `TECH_STACK.md` or `progress.md`) → suggest `/setup`
-- **Substantial feature request** → offer `/feature`; activate it only on explicit invocation. Small fixes use the direct path.
+- "New feature: [description]" → Discuss scope; invoke `spec-and-tasks` explicitly for the full planning cycle
 
 ---
 
@@ -177,4 +153,4 @@ These slash commands are available when using the **Antigravity AI agent**. Each
 
 ## Shared skill invocation
 
-Invoke `feature`, `setup`, and `solution-capture` explicitly. Shared skills use `.agents/skills/<name>/SKILL.md`. For UI changes, activate `designer` with `.ai/context/FRONTEND_GUIDELINES.md` and the relevant UI skill.
+Invoke shared skills by name. Use `solution-capture` when recording a reusable solution. For UI changes, activate `designer` with `.ai/context/FRONTEND_GUIDELINES.md` and the relevant UI skill.

@@ -153,6 +153,12 @@ export interface AiMessage {
   content: string;
   /** Structured patch the AI proposes to apply to the CV */
   proposedChanges?: CVPatch;
+  /**
+   * The CV sections the patch replaces, exactly as they were when the request
+   * was sent. Used to detect that the CV changed since the proposal was made.
+   * Optional for compatibility with messages created before this field existed.
+   */
+  baseSections?: CVPatch;
   /** Whether the user has acted on the proposed changes */
   changeStatus?: "pending" | "applied" | "skipped";
   /** Grounding validation report from the server-side post-LLM checks */
