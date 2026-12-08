@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { FileText, Lock, Sparkles, ArrowRight, Terminal, Cpu, Database, Eye } from "lucide-react";
