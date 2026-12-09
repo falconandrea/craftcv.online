@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "tsc --noEmit && eslint && vitest run",
+    "check": "tsc --noEmit && eslint --max-warnings=0 && vitest run",
     "smoke:optimize:anthropic": "node scripts/smoke-optimize-anthropic.mjs"
   },
   "dependencies": {
