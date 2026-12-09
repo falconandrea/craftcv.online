@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AiConfigurationError, resolveOptimizeProvider } from "@/lib/ai/providers/config";
 import { safeErrorMetadata } from "@/lib/ai/providers/types";
-import type { CVState } from "@/state/types";
+import type { CVPatch, CVState } from "@/state/types";
 import { incrementCounter, addToCounter } from "@/lib/stats";
 import { validatePatch } from "@/lib/ai/grounding/validate-patch";
 import { hasGroundingFlags } from "@/lib/ai/grounding/types";
-import type { GroundingStatus } from "@/lib/ai/grounding/types";
+import type { GroundingReport, GroundingStatus } from "@/lib/ai/grounding/types";
 import { buildQuickReference, toPromptString } from "@/lib/cv/quick-reference";
 import { buildCvContext } from "@/lib/ai/context-selection";
 import { estimateTokens } from "@/lib/ai/token-estimator";
@@ -32,6 +32,19 @@ const MAX_CV_JSON_CHARS = 100000;
 const REQUIRED_CV_ARRAYS = [
   "experience", "skills", "certifications", "projects", "education", "languages",
 ] as const;
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+function isChatMessageList(value: unknown): value is ChatMessage[] {
+  return Array.isArray(value) && value.every(message => {
+    if (!message || typeof message !== "object") return false;
+    const { role, content } = message as Record<string, unknown>;
+    return (role === "user" || role === "assistant") && typeof content === "string";
+  });
+}
 
 function isValidCvData(value: unknown): value is CVState {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -66,16 +79,9 @@ export async function POST(req: NextRequest) {
     const provider = resolveOptimizeProvider();
 
     const body = await req.json();
-    const { messages, cvData } = (body ?? {}) as {
-      messages: Array<{ role: "user" | "assistant"; content: string }>;
-      cvData: unknown;
-    };
+    const { messages, cvData } = (body ?? {}) as { messages?: unknown; cvData?: unknown };
 
-    if (!Array.isArray(messages) || messages.some(message =>
-      !message || typeof message !== "object" ||
-      (message.role !== "user" && message.role !== "assistant") ||
-      typeof message.content !== "string"
-    )) {
+    if (!isChatMessageList(messages)) {
       return NextResponse.json(
         { error: "Invalid request: messages must contain only user/assistant roles with string content." },
         { status: 400 }
@@ -166,14 +172,14 @@ export async function POST(req: NextRequest) {
     }
 
     // ─── Grounding validation ─────────────────────────────────────
-    let finalChanges = undefined;
-    let groundingReport = undefined;
+    let finalChanges: CVPatch | undefined;
+    let groundingReport: GroundingReport | undefined;
     let groundingStatus: GroundingStatus | undefined;
 
     if (parsed.proposedChanges && cvData) {
       try {
         const { cleanPatch, report } = validatePatch(
-          parsed.proposedChanges as import("@/state/types").CVPatch,
+          parsed.proposedChanges as CVPatch,
           cvData
         );
         finalChanges = cleanPatch;
