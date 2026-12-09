@@ -1,11 +1,11 @@
 # 📊 Progress Logic
 
-> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped, plus the prompt audit, native Anthropic for Optimize and GA4 product events. The 2026-12-08 code-review hardening sits uncommitted in the working tree, awaiting user review.
-> **Last Update**: 2026-12-08
+> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped, plus the prompt audit, native Anthropic for Optimize, GA4 product events and the 2026-12-08 code-review hardening (merged to `main` via PR #18).
+> **Last Update**: 2026-12-09
 
 ## Current Context
 - **Phase**: maintenance and hardening. No feature is in progress. New ideas stay research notes until the user selects them.
-- **Branch**: `develop`. The working tree holds the uncommitted code-review hardening (see Recent Achievements).
+- **Branch**: `develop`, in sync with `origin/main`.
 
 ## Open Items (unverified or pending)
 - **Live AI checks**:
@@ -24,7 +24,6 @@
   - GTM consent configuration.
   - Traefik forwarded-header trust: `clientKey` trusts the first `X-Forwarded-For`, which decides whether the rate limits can be bypassed.
   - Clarity masking of CV text in the DOM.
-  - Route-handler upload body size limit (bodies are buffered before the 5 MB check).
 
 ## Known Limits
 - **Grounding**: certification years use index matching, fully renamed entries cannot be associated, and verb recognition is heuristic.
@@ -34,15 +33,11 @@
 - **React Doctor**: 59/100, with three pre-existing ATS warnings.
 
 ## Deferred Cleanup (conscious)
-- Smell baseline S1–S4: duplicated regex in `checkRecentEndDate`, magic numbers, the single-field `Bucket` interface, duplicated score banding.
-- `optimize/route.ts` types, `verified-facts.ts` cleanup, `app/ats-score/error.tsx`.
 - A shared OpenAI env/client helper (skipped: the four callers differ in failure behaviour and client options).
-- The unused `canvas` runtime dependency; `to.md` in the repo root.
 
 ## Suggested Next Actions (not yet prioritized by the user)
-1. Review and commit the 2026-12-08 hardening.
-2. Validate the external config items above.
-3. Run the pending live AI checks when credentials are available.
+1. Validate the external config items above.
+2. Run the pending live AI checks when credentials are available.
 
 ## Product Backlog (ideas, not scheduled)
 - **Online positioning plan** (user-approved direction, 2026-12-08, not started): brand disambiguation, README showcase, case study, ATS content pages, distribution. Plan and GSC baseline: [plan.md](../features/online-positioning/plan.md).
@@ -56,10 +51,15 @@
 - **Feature specs**: `.ai/features/<slug>/`.
 
 ## Recent Achievements (newest first)
-- [x] **2026-12-08 Chat Markdown + CI actions** (uncommitted):
+- [x] **2026-12-09 Optimize types + verified-facts cleanup** (uncommitted): `optimize/route.ts` validates `messages` from `unknown` through `isChatMessageList` and types its grounding locals; `verified-facts.ts` shares one `extractNumericFacts` helper. `app/ats-score/error.tsx` was reviewed and needs no change.
+- [x] **2026-12-09 Upload limits + canvas removal** (uncommitted):
+  - `analyze-ats` and `import-pdf` reject a declared `Content-Length` above `MAX_UPLOAD_BODY_BYTES` with 413 before `formData()` buffers the body (`lib/upload-limit.ts`). Chunked bodies without the header still fall back to the per-file check. `import-pdf` now uses `MAX_PDF_BYTES` and answers 413 instead of 400.
+  - `canvas` removed from `dependencies`; it stays only as jsdom's optional dev peer. PDF parsing uses `@napi-rs/canvas`. A Docker build has not been run.
+- [x] **2026-12-09 Smell cleanup S1–S4** (uncommitted): S2 named the ATS thresholds that also appear in messages (bullet word bounds, phone digit bounds, file-name display length). shared `DATE_BOUND`/`RANGE_SEP` fragments and a precompiled `DANGLING_RANGE_RE` in `lib/ats-rules.ts`; `rate-limit.ts` stores plain timestamp arrays instead of a single-field `Bucket`; `ResultsDashboard` derives score color and AI message from one `SCORE_BANDS` table. `GapReport` keeps its own 80/50 keyword bands on purpose.
+- [x] **2026-12-08 Chat Markdown + CI actions**:
   - AI Coach replies render light Markdown (bold, italics, inline code, headings, bold-only title lines, lists) through a dependency-free parser that builds React elements only (`lib/ai/chat-markdown.ts`, `components/ai/ChatMarkdown.tsx`). User messages stay verbatim.
   - Deploy workflow moved to the Node 24 action majors: `checkout@v7`, `setup-buildx@v4`, `login@v4`, `build-push@v7`.
-  - Pending: visual check of a real reply in the chat; first deploy run on the new actions.
+  - The first deploy on the new actions succeeded (PR #18 run, 2026-12-08). Pending: visual check of a real reply in the chat.
 - [x] **2026-12-08 Code-review hardening**:
   - rate limits on optimize (30/10 min) and import-pdf (10/10 min), plus optimize input caps (413) and `cvData` validation (400);
   - stale AI proposals force diff review (`lib/ai/patch-staleness.ts`);

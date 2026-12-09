@@ -92,3 +92,15 @@ Only after Phase 4 and a GSC review around 2027-03. Italian queries such as "con
 - Bulk-generate generic CV articles.
 - Rename the project: Phase 1 disambiguation is enough for a portfolio project.
 - Chase "resume builder" or "CV maker" as primary keywords.
+
+## Leftovers from the earlier SEO review (moved from root `to.md`, 2026-12-09)
+
+Open items the phases above do not already cover. Brand SERP, keyword research, GSC baseline, README and distribution live in the phases; GTM event wiring lives in progress.md under external config.
+
+- [ ] About/author page (bio, GitHub and profile links, `Person` schema) for E-E-A-T on a new domain.
+- [ ] `/cv-templates`: build only if several real, comparable templates exist; otherwise skip.
+- [ ] Sitemap: consider dropping `/privacy` and `/cookies`.
+- [ ] Content-Security-Policy (nonce vs hash vs `unsafe-inline`, given GTM's inline script); then replace `X-Frame-Options` with `frame-ancestors`.
+- [ ] `aggregateRating` in the `SoftwareApplication` JSON-LD only once real ratings exist. Never fabricate.
+
+Decided: GTM stays runtime-read with `force-dynamic` (option A, 2026-08-11); revisit static prerender only if traffic grows or a cache goes in front. The canonical ATS URL is `/ats-score`; no `/ats-checker`.
