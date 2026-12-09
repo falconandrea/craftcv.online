@@ -45,13 +45,35 @@ const CATEGORY_LABELS: Record<string, string> = {
   ats_specific: "ATS Compatibility",
 };
 
+type ScoreBand = "high" | "medium" | "low";
+
+/** One place for the score thresholds, so colors and messages cannot drift. */
+function scoreBand(score: number): ScoreBand {
+  if (score >= 80) return "high";
+  if (score >= 60) return "medium";
+  return "low";
+}
+
+const SCORE_BANDS: Record<ScoreBand, { color: string; message: string }> = {
+  high: {
+    color: "text-[#b8ff00]",
+    message: "The AI review rated your CV highly. Review its feedback alongside the rule-based checks.",
+  },
+  medium: {
+    color: "text-yellow-400",
+    message: "The AI review suggests improvements. Check its feedback and the rule-based findings.",
+  },
+  low: {
+    color: "text-[#ff00aa]",
+    message: "The AI review flagged concerns. Review the details before changing your CV.",
+  },
+};
+
+function scoreColor(score: number): string {
+  return SCORE_BANDS[scoreBand(score)].color;
+}
+
 export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
-  // Determine color based on score
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-[#b8ff00]";
-    if (score >= 60) return "text-yellow-400";
-    return "text-[#ff00aa]";
-  };
 
   const aiScore = typeof data.score === "number" ? data.score : null;
   const hasAi = !data.aiUnavailable && aiScore !== null;
@@ -65,11 +87,11 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
         <div className="flex flex-col items-center justify-center p-8 bg-black/60 border border-white/10 rounded-xl relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#ff00aa]/5 pointer-events-none" />
           <h2 className="text-sm font-mono tracking-[0.2em] text-white/50 uppercase mb-4">AI Evaluation Score</h2>
-          <div className={`text-7xl font-bold font-mono tracking-tighter ${getScoreColor(aiScore)} drop-shadow-[0_0_15px_rgba(currentColor,0.5)]`}>
+          <div className={`text-7xl font-bold font-mono tracking-tighter ${scoreColor(aiScore)} drop-shadow-[0_0_15px_rgba(currentColor,0.5)]`}>
             {aiScore}
           </div>
           <p className="text-white/60 mt-4 text-center max-w-md">
-            {aiScore >= 80 ? "The AI review rated your CV highly. Review its feedback alongside the rule-based checks." : aiScore >= 60 ? "The AI review suggests improvements. Check its feedback and the rule-based findings." : "The AI review flagged concerns. Review the details before changing your CV."}
+            {SCORE_BANDS[scoreBand(aiScore)].message}
           </p>
         </div>
       ) : (
@@ -105,7 +127,7 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
               {comp.score === null ? (
                 <span className="text-xl font-bold text-white/30">N/A</span>
               ) : (
-                <span className={`text-3xl font-bold ${getScoreColor(comp.score)}`}>{comp.score}%</span>
+                <span className={`text-3xl font-bold ${scoreColor(comp.score)}`}>{comp.score}%</span>
               )}
             </div>
           ))}
@@ -121,7 +143,7 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
               Rule-Based Lint Score
             </h3>
             {data.lintScore !== undefined && (
-              <span className={`text-2xl font-bold font-mono ${getScoreColor(data.lintScore)}`}>
+              <span className={`text-2xl font-bold font-mono ${scoreColor(data.lintScore)}`}>
                 {data.lintScore}%
               </span>
             )}

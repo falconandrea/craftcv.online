@@ -50,6 +50,15 @@ const EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const URL_RE = /https?:\/\/\S+|\b(?:www|linkedin|github)\.[a-z]/i;
 /** Phone-shaped: an international prefix, or three separated digit groups. */
 const PHONE_SHAPE_RE = /(?:\+|\b00)\d[\d\s.\-/()]{6,}|\b\(?\d{2,4}\)?[\s.\-]\d{2,4}[\s.\-]\d{2,4}\b/;
+/** Bullet length window (words) for B02; outside it a bullet is too thin or too dense. */
+const MIN_BULLET_WORDS = 10;
+const MAX_BULLET_WORDS = 40;
+/** Plausible phone length in digits: shortest national numbers up to the E.164 maximum. */
+const MIN_PHONE_DIGITS = 7;
+const MAX_PHONE_DIGITS = 15;
+/** File names longer than this are truncated with an ellipsis in A03 output. */
+const MAX_FILE_NAME_DISPLAY = 50;
+
 const MONTH_WORD_RE = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\b/gi;
 
 /** Page numbers, rule lines and other artefacts of PDF text extraction. */
@@ -136,6 +145,13 @@ const MONTH_INDEX: Record<string, number> = {
 
 const MONTH_ALT = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
 
+/** Optional month name followed by a four-digit year; groups: month, year. */
+const DATE_BOUND = String.raw`(?:(${MONTH_ALT})[a-z]*\.?\s+)?(\d{4})`;
+/** Separator between the two bounds of a range: dash, "to" or "until". */
+const RANGE_SEP = String.raw`\s*(?:[–—-]{1,2}|\bto\b|\buntil\b)\s*`;
+/** A start bound whose end is missing at end of line: "2020 –", "Jan 2020 to". */
+const DANGLING_RANGE_RE = new RegExp(`${DATE_BOUND}${RANGE_SEP}$`, "i");
+
 /** Find date-like patterns in text. */
 function extractDates(text: string): string[] {
   const patterns = [
@@ -172,9 +188,8 @@ function monthIndexOf(token: string | undefined): number | undefined {
  * inventing a gap.
  */
 export function parseDateRanges(text: string, now = new Date()): MonthRange[] {
-  const bound = String.raw`(?:(${MONTH_ALT})[a-z]*\.?\s+)?(\d{4})`;
   const re = new RegExp(
-    `${bound}\\s*(?:[–—-]{1,2}|\\bto\\b|\\buntil\\b)\\s*(?:(present|current|now|today|ongoing)|${bound})`,
+    `${DATE_BOUND}${RANGE_SEP}(?:(present|current|now|today|ongoing)|${DATE_BOUND})`,
     "gi"
   );
 
@@ -312,7 +327,7 @@ export function checkPhone(text: string): DeterministicCheck {
   const plausible = (candidates: string[]) =>
     candidates.filter(c => {
       const digits = digitCount(c);
-      if (digits < 7 || digits > 15) return false;
+      if (digits < MIN_PHONE_DIGITS || digits > MAX_PHONE_DIGITS) return false;
       if (/^\d{4}\s*[–—-]\s*\d{4}$/.test(c.trim())) return false; // "2018 - 2020"
       return true;
     });
@@ -557,20 +572,20 @@ export function checkBulletLength(text: string): DeterministicCheck {
   }
 
   const wordCount = (b: string) => stripBulletMarker(b).split(/\s+/).filter(Boolean).length;
-  const shortBullets = bullets.filter(b => wordCount(b) < 10);
-  const longBullets = bullets.filter(b => wordCount(b) > 40);
+  const shortBullets = bullets.filter(b => wordCount(b) < MIN_BULLET_WORDS);
+  const longBullets = bullets.filter(b => wordCount(b) > MAX_BULLET_WORDS);
 
   if (shortBullets.length > 0 && longBullets.length > 0) {
     return warning("B02", "bullet_quality", "Bullet Point Length",
-      `${shortBullets.length} too short (<10 words), ${longBullets.length} too long (>40 words).`,
+      `${shortBullets.length} too short (<${MIN_BULLET_WORDS} words), ${longBullets.length} too long (>${MAX_BULLET_WORDS} words).`,
       `Short: "${stripBulletMarker(shortBullets[0]).substring(0, 40)}..."`);
   } else if (shortBullets.length > 0) {
     return warning("B02", "bullet_quality", "Bullet Point Length",
-      `${shortBullets.length} bullet(s) are too short (<10 words). Add more detail.`,
+      `${shortBullets.length} bullet(s) are too short (<${MIN_BULLET_WORDS} words). Add more detail.`,
       `Short: "${stripBulletMarker(shortBullets[0]).substring(0, 40)}..."`);
   } else if (longBullets.length > 0) {
     return warning("B02", "bullet_quality", "Bullet Point Length",
-      `${longBullets.length} bullet(s) are too long (>40 words). Try to be more concise.`,
+      `${longBullets.length} bullet(s) are too long (>${MAX_BULLET_WORDS} words). Try to be more concise.`,
       `Long: "${stripBulletMarker(longBullets[0]).substring(0, 60)}..."`);
   }
 
@@ -755,11 +770,10 @@ export function checkRecentEndDate(text: string): DeterministicCheck {
       "No years found in the document, so end dates could not be checked.");
   }
 
-  // A range whose end is missing: "2020 –" or "Jan 2020 to" at end of line.
   const dangling = text
     .split("\n")
     .map(l => l.trim())
-    .filter(l => new RegExp(`(?:(?:${MONTH_ALT})[a-z]*\\.?\\s+)?\\d{4}\\s*(?:[–—-]{1,2}|\\bto\\b|\\buntil\\b)\\s*$`, "i").test(l));
+    .filter(l => DANGLING_RANGE_RE.test(l));
 
   if (dangling.length > 0) {
     return warning("S04", "structure", "Recent Roles Without End Date",
@@ -852,7 +866,9 @@ export function checkFileName(_text: string, fileName?: string): DeterministicCh
   }
 
   const base = fileName.replace(/\.pdf$/i, "");
-  const display = fileName.length > 50 ? fileName.substring(0, 47) + "..." : fileName;
+  const display = fileName.length > MAX_FILE_NAME_DISPLAY
+    ? fileName.substring(0, MAX_FILE_NAME_DISPLAY - 3) + "..."
+    : fileName;
 
   if (GENERIC_FILE_NAMES.has(base.trim().toLowerCase())) {
     return warning("A03", "ats_specific", "File Name",
