@@ -9,8 +9,23 @@
 import type { CVState } from "@/state/types";
 import type { VerifiedFact } from "./types";
 
-/** Regex for percentages, multipliers, counts with context */
-const NUMERIC_PATTERN = /(?<!\w)(\d[\d,.]*(?:[%x×]|))(?!\w)/g;
+/** Numbers with an optional percent or multiplier suffix ("40%", "3x", "1,200"). */
+const NUMERIC_PATTERN = /(?<!\w)(\d[\d,.]*[%x×]?)(?!\w)/g;
+const YEAR_RE = /^(19|20)\d{2}$/;
+
+/**
+ * Numeric facts in free text. Single digits are too common to protect and
+ * bare years are handled as temporal facts from the date fields.
+ */
+function extractNumericFacts(text: string, sourcePath: string): VerifiedFact[] {
+  const facts: VerifiedFact[] = [];
+  for (const match of text.matchAll(NUMERIC_PATTERN)) {
+    const value = match[1];
+    if (value.length <= 1 || YEAR_RE.test(value)) continue;
+    facts.push({ value, type: "numeric", sourcePath });
+  }
+  return facts;
+}
 
 /**
  * Extracts selected existing values from a CV using fields and numeric patterns.
@@ -36,19 +51,7 @@ export function extractVerifiedFacts(cv: CVState): VerifiedFact[] {
       });
     }
 
-    // Extract numeric metrics from description bullets
-    const numericMatches = exp.description.matchAll(NUMERIC_PATTERN);
-    for (const match of numericMatches) {
-      const val = match[1];
-      // Skip single-digit numbers (too common/ambiguous) and pure years (handled separately)
-      if (val.length <= 1) continue;
-      if (/^(19|20)\d{2}$/.test(val)) continue;
-      facts.push({
-        value: val,
-        type: "numeric",
-        sourcePath: `experience[${i}].description`,
-      });
-    }
+    facts.push(...extractNumericFacts(exp.description, `experience[${i}].description`));
   });
 
   // ─── Education years ──────────────────────────────────────────────
@@ -61,18 +64,8 @@ export function extractVerifiedFacts(cv: CVState): VerifiedFact[] {
       });
     }
 
-    // Extract numeric facts from degree (e.g., "110/110" in Italian grading)
-    const degreeNumerics = edu.degree.matchAll(NUMERIC_PATTERN);
-    for (const match of degreeNumerics) {
-      const val = match[1];
-      if (val.length <= 1) continue;
-      if (/^(19|20)\d{2}$/.test(val)) continue;
-      facts.push({
-        value: val,
-        type: "numeric",
-        sourcePath: `education[${i}].degree`,
-      });
-    }
+    // Grades in the degree line, e.g. "110/110" in Italian grading.
+    facts.push(...extractNumericFacts(edu.degree, `education[${i}].degree`));
   });
 
   // ─── Certification years + identity facts ─────────────────────────
@@ -97,17 +90,7 @@ export function extractVerifiedFacts(cv: CVState): VerifiedFact[] {
 
   // ─── Project description metrics ──────────────────────────────────
   cv.projects.forEach((proj, i) => {
-    const numericMatches = proj.description.matchAll(NUMERIC_PATTERN);
-    for (const match of numericMatches) {
-      const val = match[1];
-      if (val.length <= 1) continue;
-      if (/^(19|20)\d{2}$/.test(val)) continue;
-      facts.push({
-        value: val,
-        type: "numeric",
-        sourcePath: `projects[${i}].description`,
-      });
-    }
+    facts.push(...extractNumericFacts(proj.description, `projects[${i}].description`));
   });
 
   return facts;

@@ -7,19 +7,15 @@
  * to move to a shared store (Redis / Upstash) — the interface stays the same.
  */
 
-interface Bucket {
-  /** Timestamps (ms) of the requests still inside the window. */
-  hits: number[];
-}
-
-const buckets = new Map<string, Bucket>();
+/** Per-client timestamps (ms) of the requests still inside the window. */
+const buckets = new Map<string, number[]>();
 
 /** Drop buckets nobody has touched for a while, so the Map cannot grow forever. */
 function sweep(now: number, windowMs: number) {
-  for (const [key, bucket] of buckets) {
-    const alive = bucket.hits.filter(t => now - t < windowMs);
+  for (const [key, hits] of buckets) {
+    const alive = hits.filter(t => now - t < windowMs);
     if (alive.length === 0) buckets.delete(key);
-    else bucket.hits = alive;
+    else buckets.set(key, alive);
   }
 }
 
@@ -34,12 +30,11 @@ export interface RateLimitResult {
 export function rateLimit(key: string, limit: number, windowMs: number, now = Date.now()): RateLimitResult {
   if (buckets.size > 5000) sweep(now, windowMs);
 
-  const bucket = buckets.get(key) ?? { hits: [] };
-  bucket.hits = bucket.hits.filter(t => now - t < windowMs);
+  const hits = (buckets.get(key) ?? []).filter(t => now - t < windowMs);
+  buckets.set(key, hits);
 
-  if (bucket.hits.length >= limit) {
-    buckets.set(key, bucket);
-    const oldest = bucket.hits[0];
+  if (hits.length >= limit) {
+    const oldest = hits[0];
     return {
       ok: false,
       remaining: 0,
@@ -47,9 +42,8 @@ export function rateLimit(key: string, limit: number, windowMs: number, now = Da
     };
   }
 
-  bucket.hits.push(now);
-  buckets.set(key, bucket);
-  return { ok: true, remaining: limit - bucket.hits.length, retryAfter: 0 };
+  hits.push(now);
+  return { ok: true, remaining: limit - hits.length, retryAfter: 0 };
 }
 
 /**

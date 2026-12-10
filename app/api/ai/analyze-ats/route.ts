@@ -6,7 +6,8 @@ import { runAllChecks } from "@/lib/ats-rules";
 import { extractKeywords, computeGapReport } from "@/lib/jd-analyze";
 import { rateLimit, clientKey } from "@/lib/rate-limit";
 import { evaluationFromCompletion, type AiEvaluation } from "@/lib/ats-ai-response";
-import { MAX_PDF_BYTES, MAX_JD_CHARS } from "@/lib/ats-constants";
+import { MAX_PDF_BYTES, MAX_JD_CHARS, MAX_UPLOAD_BODY_BYTES } from "@/lib/ats-constants";
+import { isDeclaredBodyTooLarge } from "@/lib/upload-limit";
 import { ANALYZE_ATS_SYSTEM_PROMPT } from "@/lib/ai/prompts/analyze-ats";
 import { safeErrorMetadata } from "@/lib/ai/providers/types";
 
@@ -41,6 +42,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: `Too many analyses from this connection. Try again in ${Math.ceil(limit.retryAfter / 60)} minute(s).` },
         { status: 429, headers: { "Retry-After": String(limit.retryAfter) } }
+      );
+    }
+
+    if (isDeclaredBodyTooLarge(req.headers, MAX_UPLOAD_BODY_BYTES)) {
+      return NextResponse.json(
+        { error: "File is too large. Maximum size is 5 MB." },
+        { status: 413 }
       );
     }
 

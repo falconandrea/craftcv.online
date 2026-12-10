@@ -31,15 +31,14 @@ Load context **by area**, not "everything upfront". Read a file only if the task
 
 ## Verification Policy
 
-**Default — minimal and proportional:**
-
-- For a behavior change, run only the smallest verification that proves it: one targeted test, the affected route, or a typecheck on the touched area.
-- **Never** run the full suite, lint everything, or rebuild unless the user asks or the change clearly requires it.
-- No "while I'm here" extra checks — they add cost without value.
+- While iterating: the smallest check that proves a behavior change (one targeted test such as `npx vitest run <file>`, the affected route, or a typecheck).
+- Done gate: before calling a task done, run `npm run check` once (typecheck, ESLint, the Vitest suite; about 15 s, no services needed) and report its real result.
+- Checks are tightened freely and loosened only with the user's approval and a stated reason. Loosening covers: edits to `tsconfig.json`, `eslint.config.mjs` or `vitest.config.*` that make a check pass, disable comments, `@ts-ignore`/`@ts-expect-error`, skipped or focused tests, weakened assertions, and `--no-verify`. When a rule looks wrong, stop and name it.
+- Enforce first: when the user corrects you or a lesson is about to be recorded, first propose a check that enforces it (test, lint rule, type, config-contract test) whose failure message says what to do instead. Record a `lessons.md` line only for what no check can express, or point it to the check with `Refs:`.
 
 **Manual mode** — when the user says "verifica manuale" / "manual verify" / "don't run anything":
 
-- Do **not** run tests, lint, typecheck, build, or browser checks.
+- Do **not** run tests, lint, typecheck, build, or browser checks. This overrides the done gate.
 - Output the exact commands the user should run, explain what each command verifies and what success looks like, and wait for failures before touching code again.
 
 ### Session Start Protocol
@@ -86,7 +85,7 @@ Load context **by area**, not "everything upfront". Read a file only if the task
 **Actions**:
 - Use the `diagnosing-bugs` skill
 - Check `.ai/memory/lessons.md` for similar past issues
-- Document solution in `.ai/memory/lessons.md` if it's a novel fix
+- For a novel fix, apply the enforce-first rule in the Verification Policy before documenting it in `.ai/memory/lessons.md`
 
 ---
 
@@ -122,7 +121,7 @@ Load context **by area**, not "everything upfront". Read a file only if the task
 ## 🔄 Update Loop
 After every task:
 - Update `.ai/memory/progress.md` with what was completed
-- If mistake made, update `.ai/memory/lessons.md`
+- If mistake made, apply the enforce-first rule in the Verification Policy, then update `.ai/memory/lessons.md` if needed
 - If blocked, update `.ai/memory/blockers.md`
 - Mark feature task as `[x]` if applicable
 

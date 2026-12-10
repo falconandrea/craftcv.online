@@ -8,6 +8,8 @@ import { parseJsonObject } from "@/lib/ai/parse-model-response";
 import { safeErrorMetadata } from "@/lib/ai/providers/types";
 import { hasImportedContent, sanitizeImportedCV } from "@/lib/cv/sanitize-imported-cv";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
+import { MAX_PDF_BYTES, MAX_UPLOAD_BODY_BYTES } from "@/lib/ats-constants";
+import { isDeclaredBodyTooLarge } from "@/lib/upload-limit";
 
 // Force dynamic — pdf-parse cannot run during static page collection
 export const dynamic = "force-dynamic";
@@ -55,6 +57,13 @@ export async function POST(req: NextRequest) {
     }
 
     // --- 1. Read the uploaded PDF file ---
+    if (isDeclaredBodyTooLarge(req.headers, MAX_UPLOAD_BODY_BYTES)) {
+      return NextResponse.json(
+        { error: "File is too large. Maximum size is 5 MB." },
+        { status: 413 }
+      );
+    }
+
     const formData = await req.formData();
     const file = formData.get("file");
 
@@ -72,12 +81,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Limit file size to 5 MB
-    const MAX_SIZE = 5 * 1024 * 1024;
-    if (file.size > MAX_SIZE) {
+    if (file.size > MAX_PDF_BYTES) {
       return NextResponse.json(
         { error: "File is too large. Maximum size is 5 MB." },
-        { status: 400 }
+        { status: 413 }
       );
     }
 
