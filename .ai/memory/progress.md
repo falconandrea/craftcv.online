@@ -1,14 +1,14 @@
 # 📊 Progress Logic
 
 > **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped, plus the prompt audit, native Anthropic for Optimize, GA4 product events, the 2026-12-08 code-review hardening (PR #18) and the 2026-12-09 cleanup release (PR #19), both live on `main`.
-> **Last Update**: 2026-12-11
+> **Last Update**: 2026-12-12
 
 ## Current Context
 - **Phase**: maintenance and hardening. No feature is in progress. New ideas stay research notes until the user selects them.
 - **Branch**: `develop`, in sync with `origin/main`.
 
 ## Open Items (unverified or pending)
-- The [December 11 project review](../../docs/review-2026-12-11.md) tracks security fixes, draft protection, cleanup candidates and two proposed features. All five items and the cleanup are done (uncommitted on `develop`). VPS check 2026-12-11: Traefik has no body limit, so `readFormDataLimited` caps the multipart stream in the analyze-ats and import-pdf routes; `data/` is already owned by 1001:1001 (the container uid), so `server/deploy.sh` now runs `chown -R 1001:1001 data` and `chmod 755` instead of `chmod 777`. Still unverified: the deploy script on the VPS and browser checks of the import confirmations and keyboard focus.
+- The [December 11 project review](../../docs/review-2026-12-11.md) tracks security fixes, draft protection, cleanup candidates and two proposed features. All five items and the cleanup shipped to production (PR #20) and were verified on 2026-12-11/12: `data/` is `drwxr-xr-x 1001 1001`, stats increment and survive a container restart, PDF import works, and the browser checks (replace confirmations, keyboard focus, dates, PDF preview, `?ai=open`) passed. Traefik has no body limit, so `readFormDataLimited` caps the multipart stream in the analyze-ats and import-pdf routes; `server/deploy.sh` uses `chown -R 1001:1001 data` and `chmod 755` instead of `chmod 777`. Known limit: in the PDF dialog the replace confirmation appears before file validation.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.
   - The 5-scenario grounding E2E and the ATS hardening E2E are pending.
