@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { EditorContent } from "@/components/editor/editor-content";
 import { PdfImportDialog } from "@/components/editor/pdf-import-dialog";
@@ -37,6 +38,8 @@ import { useCVStore } from "@/state/store";
 import { generateAndDownloadPDF } from "@/lib/pdf-generator";
 import { exportCVAsJSON, importCVFromJSON } from "@/lib/json-handler";
 import { applyImportedCV } from "@/lib/cv/apply-imported-cv";
+import { hasDraftContent } from "@/lib/cv/has-draft-content";
+import { ReplaceDraftDialog } from "@/components/editor/replace-draft-dialog";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Footer } from "@/components/layout/Footer";
 import { cn } from "@/lib/utils";
@@ -73,19 +76,15 @@ export default function EditorPage() {
   const [, setIsAiLoading] = useState(false);
   const [chatMessages, setChatMessages] = useState<AiMessage[]>([INITIAL_AI_MESSAGE]);
   const [importPopoverOpen, setImportPopoverOpen] = useState(false);
+  const [jsonConfirmOpen, setJsonConfirmOpen] = useState(false);
   const [pdfImportOpen, setPdfImportOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // IDE mode toggle: editor or preview
   const [activeMode, setActiveMode] = useState<EditorMode>("editor");
-  const [aiSheetOpen, setAiSheetOpen] = useState(false);
-
   // Auto-open AI Coach when arriving from gap-analysis CTA (?ai=open)
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.location.search.includes("ai=open")) {
-      setAiSheetOpen(true);
-    }
-  }, []);
+  const searchParams = useSearchParams();
+  const [aiSheetOpen, setAiSheetOpen] = useState(() => searchParams.get("ai") === "open");
 
   // Selector slices for optimal re-renders
   const personalInfo = useCVStore((state) => state.personalInfo);
@@ -150,8 +149,14 @@ export default function EditorPage() {
     }
   };
 
-  const handleImportJSONClick = () => {
+  const openJsonPicker = () => {
     document.getElementById("json-import-input")?.click();
+  };
+
+  // The import replaces the sections of the only local draft: confirm first.
+  const handleImportJSONClick = () => {
+    if (hasDraftContent(useCVStore.getState())) setJsonConfirmOpen(true);
+    else openJsonPicker();
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -203,6 +208,16 @@ export default function EditorPage() {
           { label: "Editor", href: "/editor" },
           { label: "ATS Score", href: "/ats-score" },
         ]}
+      />
+
+      <ReplaceDraftDialog
+        open={jsonConfirmOpen}
+        confirmLabel="CHOOSE_FILE"
+        onCancel={() => setJsonConfirmOpen(false)}
+        onConfirm={() => {
+          setJsonConfirmOpen(false);
+          openJsonPicker();
+        }}
       />
 
       {/* Hidden file input */}

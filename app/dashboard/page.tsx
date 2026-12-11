@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Footer } from "@/components/layout/Footer";
@@ -18,6 +19,8 @@ import {
 import { useCVStore } from "@/state/store";
 import { importCVFromJSON } from "@/lib/json-handler";
 import { applyImportedCV } from "@/lib/cv/apply-imported-cv";
+import { hasDraftContent } from "@/lib/cv/has-draft-content";
+import { ReplaceDraftDialog } from "@/components/editor/replace-draft-dialog";
 import { toast } from "sonner";
 import type { CVState } from "@/state/types";
 import { trackAnalyticsEvent } from "@/lib/analytics";
@@ -33,6 +36,8 @@ export default function DashboardPage() {
   const pdfInputRef = useRef<HTMLInputElement>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const [isPdfLoading, setIsPdfLoading] = useState(false);
+  // Which import is waiting for the user to confirm replacing the current draft
+  const [pendingImport, setPendingImport] = useState<"pdf" | "json" | null>(null);
 
   // Zustand store actions
   const cv = useCVStore();
@@ -111,6 +116,16 @@ export default function DashboardPage() {
     e.target.value = "";
   };
 
+  // Both imports replace the sections of the only local draft, so ask first
+  // when it holds content. The file picker opens only after confirmation.
+  const openImportPicker = (kind: "pdf" | "json") =>
+    (kind === "pdf" ? pdfInputRef : jsonInputRef).current?.click();
+
+  const requestImport = (kind: "pdf" | "json") => {
+    if (hasDraftContent(cv)) setPendingImport(kind);
+    else openImportPicker(kind);
+  };
+
   // ── Action Cards Config ──
   const cards = [
     {
@@ -121,7 +136,6 @@ export default function DashboardPage() {
       icon: Plus,
       accent: "#00f0ff",
       cta: "INITIALIZE_WORKSPACE",
-      onClick: () => router.push("/editor"),
       large: true,
     },
     {
@@ -132,7 +146,6 @@ export default function DashboardPage() {
       icon: FileUp,
       accent: "#ff00aa",
       cta: "UPLOAD_DOCUMENT",
-      onClick: () => pdfInputRef.current?.click(),
       large: false,
     },
     {
@@ -143,7 +156,6 @@ export default function DashboardPage() {
       icon: Code2,
       accent: "#b8ff00",
       cta: "RESTORE_BACKUP",
-      onClick: () => jsonInputRef.current?.click(),
       large: false,
     },
   ];
@@ -276,9 +288,9 @@ export default function DashboardPage() {
             }}
           >
             {/* Left: Start from Scratch (tall card) */}
-            <div
-              className="group bg-[#0a0a12] border border-zinc-800 hover:border-[#00f0ff] p-8 lg:p-10 transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between lg:row-span-2"
-              onClick={cards[0].onClick}
+            <Link
+              href="/editor"
+              className="group bg-[#0a0a12] border border-zinc-800 hover:border-[#00f0ff] focus-visible:border-[#00f0ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00f0ff] p-8 lg:p-10 transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between lg:row-span-2"
             >
               <div>
                 <div
@@ -301,12 +313,13 @@ export default function DashboardPage() {
                 <span>{cards[0].cta}</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
-            </div>
+            </Link>
 
             {/* Right top: Import from PDF */}
-            <div
-              className="group bg-[#0a0a12] border border-zinc-800 hover:border-[#ff00aa] p-8 transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
-              onClick={cards[1].onClick}
+            <button
+              type="button"
+              className="group bg-[#0a0a12] border border-zinc-800 hover:border-[#ff00aa] focus-visible:border-[#ff00aa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff00aa] p-8 text-left transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
+              onClick={() => requestImport("pdf")}
             >
               <div>
                 <div
@@ -329,12 +342,13 @@ export default function DashboardPage() {
                 <span>{cards[1].cta}</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
-            </div>
+            </button>
 
             {/* Right bottom: Import from JSON */}
-            <div
-              className="group bg-[#0a0a12] border border-zinc-800 hover:border-[#b8ff00] p-8 transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
-              onClick={cards[2].onClick}
+            <button
+              type="button"
+              className="group bg-[#0a0a12] border border-zinc-800 hover:border-[#b8ff00] focus-visible:border-[#b8ff00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b8ff00] p-8 text-left transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between"
+              onClick={() => requestImport("json")}
             >
               <div>
                 <div
@@ -357,7 +371,7 @@ export default function DashboardPage() {
                 <span>{cards[2].cta}</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
-            </div>
+            </button>
           </div>
 
           {/* Info Badges Row */}
@@ -393,6 +407,16 @@ export default function DashboardPage() {
 
       {/* Footer */}
       <Footer />
+
+      <ReplaceDraftDialog
+        open={pendingImport !== null}
+        confirmLabel="CHOOSE_FILE"
+        onCancel={() => setPendingImport(null)}
+        onConfirm={() => {
+          if (pendingImport) openImportPicker(pendingImport);
+          setPendingImport(null);
+        }}
+      />
     </div>
   );
 }

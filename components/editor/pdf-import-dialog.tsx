@@ -8,6 +8,8 @@ import { useCVStore } from "@/state/store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { applyImportedCV } from "@/lib/cv/apply-imported-cv";
+import { hasDraftContent } from "@/lib/cv/has-draft-content";
+import { ReplaceDraftDialog } from "@/components/editor/replace-draft-dialog";
 import type { CVState } from "@/state/types";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 
@@ -21,8 +23,10 @@ export function PdfImportDialog({ open, onOpenChange }: PdfImportDialogProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cv = useCVStore();
+  // File waiting for the user to confirm replacing the current draft
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
 
-  const processFile = useCallback(
+  const uploadFile = useCallback(
     async (file: File) => {
       if (file.type !== "application/pdf") {
         toast.error("Please upload a PDF file.");
@@ -71,6 +75,15 @@ export function PdfImportDialog({ open, onOpenChange }: PdfImportDialogProps) {
     [cv, onOpenChange]
   );
 
+  // Both imports replace the sections of the only local draft: confirm first.
+  const processFile = useCallback(
+    (file: File) => {
+      if (hasDraftContent(cv)) setPendingFile(file);
+      else void uploadFile(file);
+    },
+    [cv, uploadFile]
+  );
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) processFile(file);
@@ -97,6 +110,7 @@ export function PdfImportDialog({ open, onOpenChange }: PdfImportDialogProps) {
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm p-6 bg-[#0a0a12] border-zinc-700/50 text-white">
         <DialogHeader className="mx-0 mb-4">
@@ -170,5 +184,15 @@ export function PdfImportDialog({ open, onOpenChange }: PdfImportDialogProps) {
         </div>
       </DialogContent>
     </Dialog>
+    <ReplaceDraftDialog
+      open={pendingFile !== null}
+      confirmLabel="IMPORT"
+      onCancel={() => setPendingFile(null)}
+      onConfirm={() => {
+        if (pendingFile) void uploadFile(pendingFile);
+        setPendingFile(null);
+      }}
+    />
+    </>
   );
 }

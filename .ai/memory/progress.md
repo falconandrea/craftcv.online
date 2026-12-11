@@ -1,29 +1,20 @@
 # 📊 Progress Logic
 
-> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped, plus the prompt audit, native Anthropic for Optimize, GA4 product events and the 2026-12-08 code-review hardening (merged to `main` via PR #18).
-> **Last Update**: 2026-12-09
+> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped, plus the prompt audit, native Anthropic for Optimize, GA4 product events, the 2026-12-08 code-review hardening (PR #18) and the 2026-12-09 cleanup release (PR #19), both live on `main`.
+> **Last Update**: 2026-12-11
 
 ## Current Context
 - **Phase**: maintenance and hardening. No feature is in progress. New ideas stay research notes until the user selects them.
 - **Branch**: `develop`, in sync with `origin/main`.
 
 ## Open Items (unverified or pending)
+- The [December 11 project review](../../docs/review-2026-12-11.md) tracks security fixes, draft protection, cleanup candidates and two proposed features. All five items and the cleanup are done (uncommitted on `develop`). VPS check 2026-12-11: Traefik has no body limit, so `readFormDataLimited` caps the multipart stream in the analyze-ats and import-pdf routes; `data/` is already owned by 1001:1001 (the container uid), so `server/deploy.sh` now runs `chown -R 1001:1001 data` and `chmod 755` instead of `chmod 777`. Still unverified: the deploy script on the VPS and browser checks of the import confirmations and keyboard focus.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.
   - The 5-scenario grounding E2E and the ATS hardening E2E are pending.
   - Prompt-audit live replay (`lib/ai/prompts/evaluation-cases.ts`), the full prompt-matrix comparison and the Anthropic live smoke/quality/latency check are pending credentials. No paid calls have been made.
 - **TL;DR**: reasoning-token consumption on OpenRouter is unproven. Reasoning is disabled only for `deepseek/deepseek-v4.1-flash`.
-- **Manual UI checks** (not confirmed as done):
-  - TL;DR action layout;
-  - PDF output language after Settings Save;
-  - mobile usability of the Settings toolbar button;
-  - landing/copy browser visual check;
-  - ATS real-PDF extraction of `github.com/username` (D04).
-- **External config, unverified**:
-  - GTM event tags are needed to forward the custom events to GA4. No key events are configured; review a GTM container export.
-  - GTM consent configuration.
-  - Traefik forwarded-header trust: `clientKey` trusts the first `X-Forwarded-For`, which decides whether the rate limits can be bypassed.
-  - Clarity masking of CV text in the DOM.
+- **External config**: GTM events, consent, Traefik forwarded headers and Clarity masking were verified on 2026-12-10. Remaining: mark `pdf_export` and `ats_analysis_completed` as key events in GA4 (Admin → Key events).
 
 ## Known Limits
 - **Grounding**: certification years use index matching, fully renamed entries cannot be associated, and verb recognition is heuristic.
@@ -36,7 +27,7 @@
 - A shared OpenAI env/client helper (skipped: the four callers differ in failure behaviour and client options).
 
 ## Suggested Next Actions (not yet prioritized by the user)
-1. Validate the external config items above.
+1. Mark the GA4 key events.
 2. Run the pending live AI checks when credentials are available.
 
 ## Product Backlog (ideas, not scheduled)
@@ -51,11 +42,13 @@
 - **Feature specs**: `.ai/features/<slug>/`.
 
 ## Recent Achievements (newest first)
-- [x] **2026-12-09 Optimize types + verified-facts cleanup** (uncommitted): `optimize/route.ts` validates `messages` from `unknown` through `isChatMessageList` and types its grounding locals; `verified-facts.ts` shares one `extractNumericFacts` helper. `app/ats-score/error.tsx` was reviewed and needs no change.
-- [x] **2026-12-09 Upload limits + canvas removal** (uncommitted):
+- [x] **2026-12-11 Review fixes 1, 2, 4 + cleanup** (uncommitted): `next` and `eslint-config-next` pinned to 16.5.1 (`npm audit --omit=dev` reports 0; remaining advisories are dev-only, mostly under `vitest`). Imports from the dashboard and the editor (JSON and PDF dialog) now ask for confirmation through `ReplaceDraftDialog` when `hasDraftContent` finds a non-empty draft; no backup copy is made. Dashboard cards are a `Link` and two `button`s. Removed `components/ui/calendar.tsx`, `react-day-picker`, `date-fns` and five unused `public` SVGs. The new `eslint-plugin-react-hooks` 7.1.1 flagged two effects, rewritten without setState in the effect body (`pdf-preview-inner.tsx`, `?ai=open` via `useSearchParams` in `editor/page.tsx`). `npm run check` (601 tests) and `npm run build` pass.
+- [x] **2026-12-10 Release PR #19 verified in production**: Build and Deploy green; manual UI checks, import/ATS flows, 5 MB limit and AI Coach pass. GTM v10 export matches the typed events (one trigger and one consent-gated GA4 tag each); Traefik and Clarity checked. Clarity replays recorded before a deploy lose their CSS because Next.js hashes stylesheet names; this is expected.
+- [x] **2026-12-09 Optimize types + verified-facts cleanup** (PR #19, live): `optimize/route.ts` validates `messages` from `unknown` through `isChatMessageList` and types its grounding locals; `verified-facts.ts` shares one `extractNumericFacts` helper. `app/ats-score/error.tsx` was reviewed and needs no change.
+- [x] **2026-12-09 Upload limits + canvas removal** (PR #19, live):
   - `analyze-ats` and `import-pdf` reject a declared `Content-Length` above `MAX_UPLOAD_BODY_BYTES` with 413 before `formData()` buffers the body (`lib/upload-limit.ts`). Chunked bodies without the header still fall back to the per-file check. `import-pdf` now uses `MAX_PDF_BYTES` and answers 413 instead of 400.
-  - `canvas` removed from `dependencies`; it stays only as jsdom's optional dev peer. PDF parsing uses `@napi-rs/canvas`. A Docker build has not been run.
-- [x] **2026-12-09 Smell cleanup S1–S4** (uncommitted): S2 named the ATS thresholds that also appear in messages (bullet word bounds, phone digit bounds, file-name display length). shared `DATE_BOUND`/`RANGE_SEP` fragments and a precompiled `DANGLING_RANGE_RE` in `lib/ats-rules.ts`; `rate-limit.ts` stores plain timestamp arrays instead of a single-field `Bucket`; `ResultsDashboard` derives score color and AI message from one `SCORE_BANDS` table. `GapReport` keeps its own 80/50 keyword bands on purpose.
+  - `canvas` removed from `dependencies`; it stays only as jsdom's optional dev peer. PDF parsing uses `@napi-rs/canvas`. The Docker build passed in the production deploy.
+- [x] **2026-12-09 Smell cleanup S1–S4** (PR #19, live): S2 named the ATS thresholds that also appear in messages (bullet word bounds, phone digit bounds, file-name display length). shared `DATE_BOUND`/`RANGE_SEP` fragments and a precompiled `DANGLING_RANGE_RE` in `lib/ats-rules.ts`; `rate-limit.ts` stores plain timestamp arrays instead of a single-field `Bucket`; `ResultsDashboard` derives score color and AI message from one `SCORE_BANDS` table. `GapReport` keeps its own 80/50 keyword bands on purpose.
 - [x] **2026-12-08 Chat Markdown + CI actions**:
   - AI Coach replies render light Markdown (bold, italics, inline code, headings, bold-only title lines, lists) through a dependency-free parser that builds React elements only (`lib/ai/chat-markdown.ts`, `components/ai/ChatMarkdown.tsx`). User messages stay verbatim.
   - Deploy workflow moved to the Node 24 action majors: `checkout@v7`, `setup-buildx@v4`, `login@v4`, `build-push@v7`.
