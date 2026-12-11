@@ -7,7 +7,7 @@ import { extractKeywords, computeGapReport } from "@/lib/jd-analyze";
 import { rateLimit, clientKey } from "@/lib/rate-limit";
 import { evaluationFromCompletion, type AiEvaluation } from "@/lib/ats-ai-response";
 import { MAX_PDF_BYTES, MAX_JD_CHARS, MAX_UPLOAD_BODY_BYTES } from "@/lib/ats-constants";
-import { isDeclaredBodyTooLarge } from "@/lib/upload-limit";
+import { BodyTooLargeError, isDeclaredBodyTooLarge, readFormDataLimited } from "@/lib/upload-limit";
 import { ANALYZE_ATS_SYSTEM_PROMPT } from "@/lib/ai/prompts/analyze-ats";
 import { safeErrorMetadata } from "@/lib/ai/providers/types";
 
@@ -52,7 +52,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const formData = await req.formData();
+    let formData: FormData;
+    try {
+      formData = await readFormDataLimited(req, MAX_UPLOAD_BODY_BYTES);
+    } catch (err) {
+      if (err instanceof BodyTooLargeError) {
+        return NextResponse.json(
+          { error: "File is too large. Maximum size is 5 MB." },
+          { status: 413 }
+        );
+      }
+      throw err;
+    }
     const pdfFile = formData.get("pdf");
     const rawJobDescription = formData.get("jobDescription");
 

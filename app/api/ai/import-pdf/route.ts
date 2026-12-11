@@ -9,7 +9,7 @@ import { safeErrorMetadata } from "@/lib/ai/providers/types";
 import { hasImportedContent, sanitizeImportedCV } from "@/lib/cv/sanitize-imported-cv";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { MAX_PDF_BYTES, MAX_UPLOAD_BODY_BYTES } from "@/lib/ats-constants";
-import { isDeclaredBodyTooLarge } from "@/lib/upload-limit";
+import { BodyTooLargeError, isDeclaredBodyTooLarge, readFormDataLimited } from "@/lib/upload-limit";
 
 // Force dynamic — pdf-parse cannot run during static page collection
 export const dynamic = "force-dynamic";
@@ -64,7 +64,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const formData = await req.formData();
+    let formData: FormData;
+    try {
+      formData = await readFormDataLimited(req, MAX_UPLOAD_BODY_BYTES);
+    } catch (err) {
+      if (err instanceof BodyTooLargeError) {
+        return NextResponse.json(
+          { error: "File is too large. Maximum size is 5 MB." },
+          { status: 413 }
+        );
+      }
+      throw err;
+    }
     const file = formData.get("file");
 
     if (!file || !(file instanceof File)) {
