@@ -1,13 +1,14 @@
 # 📊 Progress Logic
 
 > **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped, plus the prompt audit, native Anthropic for Optimize, GA4 product events and the 2026-12-08 code-review hardening (merged to `main` via PR #18).
-> **Last Update**: 2026-12-09
+> **Last Update**: 2026-12-11
 
 ## Current Context
 - **Phase**: maintenance and hardening. No feature is in progress. New ideas stay research notes until the user selects them.
 - **Branch**: `develop`, in sync with `origin/main`.
 
 ## Open Items (unverified or pending)
+- The [December 11 project review](../../docs/review-2026-12-11.md) tracks security fixes, draft protection, cleanup candidates and two proposed features. Start with the Next.js dependency update.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.
   - The 5-scenario grounding E2E and the ATS hardening E2E are pending.
