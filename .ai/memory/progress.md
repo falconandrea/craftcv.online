@@ -8,7 +8,7 @@
 - **Branch**: `develop`, in sync with `origin/main`.
 
 ## Open Items (unverified or pending)
-- The [December 11 project review](../../docs/review-2026-12-11.md) tracks security fixes, draft protection, cleanup candidates and two proposed features. Start with the Next.js dependency update.
+- The [December 11 project review](../../docs/review-2026-12-11.md) tracks security fixes, draft protection, cleanup candidates and two proposed features. All five items and the cleanup are done (uncommitted on `develop`). VPS check 2026-12-11: Traefik has no body limit, so `readFormDataLimited` caps the multipart stream in the analyze-ats and import-pdf routes; `data/` is already owned by 1001:1001 (the container uid), so `server/deploy.sh` now runs `chown -R 1001:1001 data` and `chmod 755` instead of `chmod 777`. Still unverified: the deploy script on the VPS and browser checks of the import confirmations and keyboard focus.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.
   - The 5-scenario grounding E2E and the ATS hardening E2E are pending.
@@ -42,6 +42,7 @@
 - **Feature specs**: `.ai/features/<slug>/`.
 
 ## Recent Achievements (newest first)
+- [x] **2026-12-11 Review fixes 1, 2, 4 + cleanup** (uncommitted): `next` and `eslint-config-next` pinned to 16.5.1 (`npm audit --omit=dev` reports 0; remaining advisories are dev-only, mostly under `vitest`). Imports from the dashboard and the editor (JSON and PDF dialog) now ask for confirmation through `ReplaceDraftDialog` when `hasDraftContent` finds a non-empty draft; no backup copy is made. Dashboard cards are a `Link` and two `button`s. Removed `components/ui/calendar.tsx`, `react-day-picker`, `date-fns` and five unused `public` SVGs. The new `eslint-plugin-react-hooks` 7.1.1 flagged two effects, rewritten without setState in the effect body (`pdf-preview-inner.tsx`, `?ai=open` via `useSearchParams` in `editor/page.tsx`). `npm run check` (601 tests) and `npm run build` pass.
 - [x] **2026-12-10 Release PR #19 verified in production**: Build and Deploy green; manual UI checks, import/ATS flows, 5 MB limit and AI Coach pass. GTM v10 export matches the typed events (one trigger and one consent-gated GA4 tag each); Traefik and Clarity checked. Clarity replays recorded before a deploy lose their CSS because Next.js hashes stylesheet names; this is expected.
 - [x] **2026-12-09 Optimize types + verified-facts cleanup** (PR #19, live): `optimize/route.ts` validates `messages` from `unknown` through `isChatMessageList` and types its grounding locals; `verified-facts.ts` shares one `extractNumericFacts` helper. `app/ats-score/error.tsx` was reviewed and needs no change.
 - [x] **2026-12-09 Upload limits + canvas removal** (PR #19, live):
