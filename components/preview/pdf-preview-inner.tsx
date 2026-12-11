@@ -7,13 +7,14 @@ import type { CVState } from "@/state/types";
 
 export function PDFPreviewInner({ cv, isTyping }: { cv: CVState; isTyping: boolean }) {
     const [displayUrl, setDisplayUrl] = useState<string | null>(null);
-    // isGenerating tracks whether the PDF is currently being built
-    const [isGenerating, setIsGenerating] = useState(true);
+    // The CV snapshot the current PDF was built from; the preview is stale
+    // (generating) whenever it differs from the CV passed in.
+    const [builtCv, setBuiltCv] = useState<CVState | null>(null);
+    const isGenerating = builtCv !== cv;
     const prevUrlRef = useRef<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
-        setIsGenerating(true);
 
         const generate = async () => {
             try {
@@ -30,7 +31,7 @@ export function PDFPreviewInner({ cv, isTyping }: { cv: CVState; isTyping: boole
             } catch (err) {
                 console.error("PDF preview error:", err);
             } finally {
-                if (!cancelled) setIsGenerating(false);
+                if (!cancelled) setBuiltCv(cv);
             }
         };
 
