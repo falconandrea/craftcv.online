@@ -36,4 +36,4 @@ To get initial feedback and real users, Reddit is one of the best platforms. Her
 ## 3. Gathering & Acting on Feedback
 - **Feedback Loop:** Create a way for users to report bugs easily (e.g. a simple feedback form, or simply tell them to reply to the Reddit thread).
 - **Monitor Analytics:** Check the drop-off rates. Are people leaving at the "Experience" section? Are they trying the AI feature?
-- **Iterate:** Document the feedback in `.ai/memory/blockers.md` or a new `feedback.md` and address them in sprints.
+- **Iterate:** Document the feedback in a new `feedback.md` and address them in sprints.
