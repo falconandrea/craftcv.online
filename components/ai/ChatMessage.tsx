@@ -2,10 +2,11 @@
 
 import { CheckCheck, X, Bot, User, Pencil, Eye, AlertTriangle, ShieldAlert, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { AiMessage, CVPatch, CVState } from "@/state/types";
+import type { AiMessage, CVPatch } from "@/state/types";
 import type { GroundingReport } from "@/lib/ai/grounding/types";
 import { hasGroundingFlags } from "@/lib/ai/grounding/types";
 import { summarizeChanges } from "@/lib/ai/summarize-changes";
+import { getEffectivePatch } from "@/lib/ai/effective-patch";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { AiDiffModal } from "./AiDiffModal";
@@ -119,38 +120,6 @@ function GroundingReportPanel({ report }: { report: GroundingReport }) {
             </ul>
         </div>
     );
-}
-
-function getEffectivePatch(patch: CVPatch, currentCV: CVState): CVPatch {
-    const effectivePatch: CVPatch = {};
-    const isDifferent = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
-
-    if (patch.summary !== undefined && isDifferent(patch.summary, currentCV.summary)) {
-        effectivePatch.summary = patch.summary;
-    }
-    if (patch.skills !== undefined && isDifferent(patch.skills, currentCV.skills)) {
-        effectivePatch.skills = patch.skills;
-    }
-    if (patch.experience !== undefined && isDifferent(patch.experience, currentCV.experience)) {
-        effectivePatch.experience = patch.experience;
-    }
-    if (patch.education !== undefined && isDifferent(patch.education, currentCV.education)) {
-        effectivePatch.education = patch.education;
-    }
-    if (patch.projects !== undefined && isDifferent(patch.projects, currentCV.projects)) {
-        effectivePatch.projects = patch.projects;
-    }
-    if (patch.certifications !== undefined && isDifferent(patch.certifications, currentCV.certifications)) {
-        effectivePatch.certifications = patch.certifications;
-    }
-    if (patch.languages !== undefined && isDifferent(patch.languages, currentCV.languages)) {
-        effectivePatch.languages = patch.languages;
-    }
-    if (patch.customSection !== undefined && isDifferent(patch.customSection, currentCV.customSection)) {
-        effectivePatch.customSection = patch.customSection;
-    }
-
-    return effectivePatch;
 }
 
 export function ChatMessage({ message, onApply, onSkip }: ChatMessageProps) {
