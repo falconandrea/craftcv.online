@@ -147,8 +147,7 @@ After every task:
 4. Avoid the patterns that lessons.md marks as deprecated: each one caused a real bug here before.
 5. Handle errors on every API route and server action: unhandled failures reach the user as a blank page or a raw 500.
 6. **Next.js**: keep server-only code (secrets, fs, database) out of `"use client"` files and mark interactive components `"use client"`: otherwise the build fails or server code leaks to the browser.
-7. Write `.ai/` markdown files and code comments in English: `lib/__tests__/english-only.test.ts` (part of `npm run check`) fails on Italian text in them.
-   (Heuristic check on accented vowels and common Italian words; it skips `.ai/features/` and `.ai/prompts/`.)
+7. Write `.ai/` markdown files and code comments in English: the repository documentation and code stay in one language.
 
 ## Shared skill invocation
 
