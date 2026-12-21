@@ -9,7 +9,7 @@
 - TypeScript strict mode, no `any` types
 - No `useEffect` for data fetching — use Server Components or React Query
 - Follow naming conventions from TECH_STACK.md
-- All `.ai/` markdown files and code comments MUST be in English
+- `.ai/` markdown files and code comments are written in English, so every agent and contributor reads the same context regardless of who wrote it.
 
 ---
 
@@ -142,11 +142,11 @@ After every task:
 
 ### Never Break These
 1. **NO assumptions** - ask before acting
-2. **ALWAYS** check TECH_STACK.md for versions
-3. **ALWAYS** update progress.md after completing work
-4. **NEVER** use deprecated patterns from lessons.md
-5. **NEVER** skip error handling
-7. **Next.js**: NEVER mix client/server components incorrectly
+2. Check TECH_STACK.md before choosing a library or version: it records the decided stack, and package-lock.json only pins what is already installed, not what to add.
+3. Update progress.md after completing work: the next session starts from it, so a stale file sends that session in the wrong direction.
+4. Avoid the patterns that lessons.md marks as deprecated: each one caused a real bug here before.
+5. Handle errors on every API route and server action: unhandled failures reach the user as a blank page or a raw 500.
+7. **Next.js**: keep server-only code (secrets, fs, database) out of `"use client"` files and mark interactive components `"use client"`: otherwise the build fails or server code leaks to the browser.
 8. **ALL `.ai/` markdown files MUST be written in English** - No exceptions
 9. **ALL code comments MUST be written in English** - No exceptions
 
