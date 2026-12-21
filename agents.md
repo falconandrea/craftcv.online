@@ -65,9 +65,9 @@ Load context **by area**, not "everything upfront". Read a file only if the task
 **Trigger**: After planning approval, or for small changes
 
 **Actions**:
-- Write code following `.ai/context/TECH_STACK.md` versions STRICTLY
+- Write code following the stack decisions in `.ai/context/TECH_STACK.md`; exact versions come from the manifest and lockfile
 - Apply the `frontend-design` skill guidelines when creating or modifying UI components
-- Update `.ai/memory/progress.md` after each completed task
+- Update `.ai/memory/progress.md` after each completed task (small fixes, typos and dependency bumps are not logged)
 - Mark tasks `[x]` in feature task files
 
 #### 🔍 REVIEW MODE
@@ -120,7 +120,7 @@ Load context **by area**, not "everything upfront". Read a file only if the task
 
 ## 🔄 Update Loop
 After every task:
-- Update `.ai/memory/progress.md` with what was completed
+- Update `.ai/memory/progress.md` with what was completed, or when the phase, a blocker or the next action changes (small fixes, typos and dependency bumps are not logged)
 - If mistake made, apply the enforce-first rule in the Verification Policy, then update `.ai/memory/lessons.md` if needed
 - If blocked, update `.ai/memory/blockers.md`
 - Mark feature task as `[x]` if applicable
@@ -143,7 +143,7 @@ After every task:
 ### Baseline rules
 1. Ask before acting when a requirement is unclear: a wrong assumption costs more to undo than a question.
 2. Check TECH_STACK.md before choosing a library or version: it records the decided stack, and package-lock.json only pins what is already installed, not what to add.
-3. Update progress.md after completing work: the next session starts from it, so a stale file sends that session in the wrong direction.
+3. Update progress.md after completing a task or when the phase, a blocker or the next action changes (small fixes are not logged): the next session starts from it, so a stale file sends that session in the wrong direction.
 4. Avoid the patterns that lessons.md marks as deprecated: each one caused a real bug here before.
 5. Handle errors on every API route and server action: unhandled failures reach the user as a blank page or a raw 500.
 6. **Next.js**: keep server-only code (secrets, fs, database) out of `"use client"` files and mark interactive components `"use client"`: otherwise the build fails or server code leaks to the browser.
