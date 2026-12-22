@@ -513,3 +513,21 @@ describe("file name hygiene", () => {
     expect(checkFileName("", "Mario_Rossi_CV_copy.pdf").status).toBe("warning");
   });
 });
+
+describe("adversarial input", () => {
+  // The API runs the rules on the whole extracted text, so one long unbroken
+  // token must not block the server. Quadratic matching took over 10 seconds here.
+  it.each([
+    ["digits", "1".repeat(100_000)],
+    ["hyphenated tokens", "a-".repeat(50_000)],
+  ])("scans a long run of %s in linear time", (_name, text) => {
+    const start = performance.now();
+    runAllChecks(text);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
+  it("still finds an email after a separator or a stray @", () => {
+    expect(checkEmail("Contact:\tjane@acme.io").details).toBe("jane@acme.io");
+    expect(checkEmail("@@jane@acme.io").details).toBe("jane@acme.io");
+  });
+});

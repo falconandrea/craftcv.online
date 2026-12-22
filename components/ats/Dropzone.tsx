@@ -153,11 +153,11 @@ export function Dropzone({ onAnalyze, isLoading }: DropzoneProps) {
           value={jobDescription}
           onChange={(e) => setJobDescription(e.target.value.slice(0, MAX_JD_CHARS))}
           maxLength={MAX_JD_CHARS}
-          className="min-h-[120px] bg-black/40 border-white/10 text-white/80 placeholder:text-white/30 focus-visible:ring-[#b8ff00] resize-none"
+          className="min-h-[120px] bg-black/40 border-white/10 text-white/80 placeholder:text-white/50 focus-visible:ring-[#b8ff00] resize-none"
           disabled={isLoading}
         />
         {jobDescription.length > MAX_JD_CHARS * 0.9 && (
-          <p className="text-xs font-mono text-white/40 text-right">
+          <p className="text-xs font-mono text-white/50 text-right">
             {jobDescription.length} / {MAX_JD_CHARS} characters
           </p>
         )}

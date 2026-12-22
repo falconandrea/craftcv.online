@@ -1,0 +1,35 @@
+Mario Rossi
+Milano, Italia • mario.rossi@gmail.com • +39 333 123 4567 • CET (UTC+1)
+linkedin.com/in/mariorossi • github.com/mariorossi • mariorossi.dev
+PROFILO
+Sviluppatore backend con 8 anni di esperienza nella realizzazione di sistemi distribuiti.
+ESPERIENZE LAVORATIVE
+Ingegnere Senior Settembre 2020 – Dicembre 2021 • Milano, Italia
+Acme Corp
+• Guidato un team di 6 ingegneri per ricostruire la fatturazione, riducendo i tempi del 40%
+• Ho progettato e rilasciato un bus che gestisce 12 milioni di eventi al giorno per la piattaforma
+• Affiancato 4 sviluppatori junior con revisioni strutturate del codice e sessioni in coppia settimanali
+Sviluppatore Full Stack Gennaio 2016 – Giugno 2020 • Milano, Italia
+Startup Inc
+• Costruito un cruscotto per i clienti usato ogni mese da 10000 utenti in tre regioni
+• Ridotto del 60% il caricamento delle pagine introducendo il rendering lato server e la cache
+• Scritto una suite di test completa raggiungendo il 90% di copertura sul repository principale
+PROGETTI
+Kafka Lens
+Creator • github.com/mariorossi/kafka-lens
+• Sviluppato un cruscotto open source per cluster Kafka con avvisi sul ritardo, usato da 20 persone.
+ISTRUZIONE
+Laurea Magistrale in Informatica
+Politecnico di Milano • Milano, Italia • 2015
+LINGUE
+Inglese (Fluente)
+COMPETENZE
+Go, Python, Kubernetes, Kafka, PostgreSQL, Terraform
+INTERESSI
+Open source e corsa in montagna
+CERTIFICAZIONI
+AWS Solutions Architect
+Amazon - 2021
+
+-- 1 of 1 --
+

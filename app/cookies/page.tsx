@@ -57,11 +57,11 @@ export default function CookiesPage() {
                 <div className="space-y-1">
                   <div className="flex justify-between border-b border-white/5 py-1">
                     <span>cv-storage</span>
-                    <span className="text-zinc-500 italic">User CV state data.</span>
+                    <span className="text-zinc-400 italic">User CV state data.</span>
                   </div>
                   <div className="flex justify-between border-b border-white/5 py-1">
                     <span>ai_privacy_dismissed</span>
-                    <span className="text-zinc-500 italic">Privacy notice dismissal.</span>
+                    <span className="text-zinc-400 italic">Privacy notice dismissal.</span>
                   </div>
                 </div>
               </div>
@@ -81,7 +81,7 @@ export default function CookiesPage() {
                   <Zap className="w-10 h-10 text-[#00f0ff] shrink-0" />
                   <div>
                     <div className="text-white font-bold text-sm">Google Tag Manager</div>
-                    <p className="text-xs text-zinc-500 mt-1">
+                    <p className="text-xs text-zinc-400 mt-1">
                       Manages the deployment of various measurement scripts.
                     </p>
                   </div>
@@ -90,7 +90,7 @@ export default function CookiesPage() {
                   <Shield className="w-10 h-10 text-[#00f0ff] shrink-0" />
                   <div>
                     <div className="text-white font-bold text-sm">Google Analytics 4 (GA4)</div>
-                    <p className="text-xs text-zinc-500 mt-1">
+                    <p className="text-xs text-zinc-400 mt-1">
                       Traffic and aggregate feature-usage measurement.
                     </p>
                   </div>
@@ -99,7 +99,7 @@ export default function CookiesPage() {
                   <Terminal className="w-10 h-10 text-[#00f0ff] shrink-0" />
                   <div>
                     <div className="text-white font-bold text-sm">Microsoft Clarity</div>
-                    <p className="text-xs text-zinc-500 mt-1">
+                    <p className="text-xs text-zinc-400 mt-1">
                       Interaction analytics and session recording to help understand clicks, scrolling and usability issues.
                     </p>
                   </div>
@@ -112,7 +112,7 @@ export default function CookiesPage() {
             <h2 className="text-lg font-mono font-bold text-zinc-300 mb-2 italic">
               OVERRIDE_PREFERENCES
             </h2>
-            <p className="text-zinc-500 font-mono text-sm leading-relaxed">
+            <p className="text-zinc-400 font-mono text-sm leading-relaxed">
               Where the deployed CookieYes consent controls are available, use them to review or change analytics consent. Cookie names, lifetimes and which tags are consent-controlled depend on the deployed service configuration.
             </p>
           </section>

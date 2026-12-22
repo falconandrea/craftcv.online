@@ -166,9 +166,7 @@ Generate an ATS-optimized PDF from the CV state.
 ### Tasks
 
 - Implement `CVDocument` using `@react-pdf/renderer`
-- Use standard fonts:
-  - Helvetica (primary)
-  - Arial (fallback)
+- Use one embedded font: Liberation Sans (Helvetica/Arial metrics)
 
 - Implement:
   - Automatic page breaks
@@ -357,7 +355,7 @@ Improve the visual design and layout of the generated PDF to match a professiona
 ### Constraints
 
 - Maintain ATS compatibility (no images, icons, tables, multi-column grids)
-- Use standard fonts only (Helvetica → Arial → sans-serif)
+- Use the embedded Liberation Sans font (Helvetica/Arial metrics)
 - Keep clickable links for email, LinkedIn, GitHub, project URLs
 - Preserve existing data model and state management
 

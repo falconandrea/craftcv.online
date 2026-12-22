@@ -104,7 +104,7 @@ export default function PrivacyPage() {
             <h2 className="text-lg font-mono font-bold text-zinc-300 mb-2 italic">
               CONTACT_COORDINATES
             </h2>
-            <p className="text-zinc-500 font-mono text-sm leading-relaxed">
+            <p className="text-zinc-400 font-mono text-sm leading-relaxed">
               For security concerns or data inquiries:
               <br />
               <span className="text-[#00f0ff]">andrea@craftcv.online</span>

@@ -200,6 +200,7 @@ export function AiOptimizePanel({ messages, onMessagesChange, onLoadingChange }:
                     <Button
                         size="icon"
                         onClick={handleSend}
+                        aria-label="Send message"
                         disabled={!input.trim() || isLoading}
                         className="shrink-0 h-10 w-10 bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/30 hover:bg-[#00f0ff]/20"
                     >

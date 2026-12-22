@@ -9,6 +9,7 @@
 
 import { pdf } from "@react-pdf/renderer";
 import { CVDocument } from "@/components/pdf/cv-document";
+import { retryFailedFontLoads } from "@/components/pdf/cv-font";
 import type { CVState } from "@/state/types";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 
@@ -45,6 +46,7 @@ export async function generateAndDownloadPDF(
     link.click();
     trackAnalyticsEvent({ name: "pdf_export" });
   } catch (error) {
+    retryFailedFontLoads();
     trackAnalyticsEvent({ name: "pdf_export_failed", failure_stage: failureStage });
     console.error("Failed to generate PDF:", error);
     throw new Error("Failed to generate PDF. Please try again.");

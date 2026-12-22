@@ -12,7 +12,7 @@ Applicant Tracking Systems parse CVs as raw text. Any visual complexity can caus
 - Columns
 - Icons
 - Images
-- Custom fonts
+- Fonts that are not embedded with a Unicode mapping
 - Background colors
 
 ---
@@ -23,6 +23,10 @@ Applicant Tracking Systems parse CVs as raw text. Any visual complexity can caus
 - Consistent date formats
 - Simple bullet points
 - Left-aligned text
+- One embedded font: Liberation Sans Regular and Bold, served from
+  `public/fonts/`. It covers Latin (including Extended and Romanian), Cyrillic
+  and Greek. CJK characters are not covered: they look blank in the PDF, and
+  text extraction returns unrelated characters in their place.
 
 ---
 
@@ -69,6 +73,33 @@ score, because its own message tells the user the item is optional.
 Never widen this to "any short line": the contact and date lines end up in the
 denominator and every bullet check reports nonsense.
 
+### Italian
+
+English and Italian vocabularies are merged; there is no language detection.
+
+- **Action verbs:** past participles (every gender and number) and first-person
+  present, with or without a leading `ho`. Forms that are also nouns
+  (`sviluppo`, `supporto`, `progetto`...) are weak when followed by
+  `di`/`del`/`dell'`/`d'`..., also after a coordinated noun (`Sviluppo e
+  manutenzione di`) or by a singular modifier (`Supporto tecnico`,
+  `Controllo qualità`). One of `anche`, `inoltre`, `poi`, `successivamente` may
+  follow `ho`. Forms spelled like an English verb or word (`create`,
+  `integrate`, `porto`...) are not counted.
+- **Metrics:** Italian units (`utenti`, `anni`...; `ore` only before words such
+  as `di` or `settimanali`, because of the English "iron ore"), `team|gruppo|squadra di N`,
+  amounts followed by `€`/`euro`/`EUR`, `per cento`, `mila`/`milioni`/`miliardi`, `N volte`, `raddoppiato` and similar.
+- **Dates:** full and abbreviated months, `a`/`ad`/`al` as range separators,
+  `presente`/`attuale`/`attualmente`/`oggi`/`in corso` as open ends. An
+  `a`/`ad`/`al` range needs `dal`/`da`, a month on both sides or an Italian open
+  end, all on one line.
+- **Sections and skills:** the headings written by `cv-document.tsx` in `it`.
+  `Interessi`, like `Interests`, ends the skills section but is not scored.
+
+The Italian vocabulary is meant to leave English results unchanged;
+`lib/ats-rules.english.test.ts` holds sample CVs to their earlier results. Two
+deliberate exceptions: an `Interests` heading now ends the skills section, and
+an amount followed by `€` counts as a metric.
+
 ## Scoring
 
 ```
@@ -110,3 +141,6 @@ from outside the document is today's date, used to close a range marked
   PDF rendered by `cv-document.tsx`. Hand-written strings do not reproduce how
   extraction splits lines, so a rule change is not verified until this suite
   passes. Refresh the fixture by re-rendering and pasting the output unchanged.
+- `lib/ats-rules.italian.test.ts` — Italian rules, IT/EN parity on two rendered
+  CVs (`lib/__fixtures__/cv-parity.ts`) and the verbatim Italian export
+  `lib/__fixtures__/craftcv-export-it.txt`, refreshed the same way.
