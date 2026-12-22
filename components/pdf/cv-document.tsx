@@ -14,7 +14,7 @@ import React from "react";
  * - Left-aligned text
  *
  * PDF Requirements (from ROADMAP.md Phase 5 & Phase 10):
- * - Standard fonts: Helvetica (primary), Arial (fallback)
+ * - Font: Liberation Sans, embedded with a Unicode mapping
  * - Automatic page breaks
  * - Section grouping
  * - Multi-page support
@@ -26,7 +26,6 @@ import {
   Page,
   Text,
   View,
-  Font,
   StyleSheet,
   Link,
   Svg,
@@ -34,25 +33,12 @@ import {
 } from "@react-pdf/renderer";
 import type { CVState } from "@/state/types";
 import { displayUrl, absoluteUrl } from "@/lib/url";
-
-// Register standard fonts
-Font.register({
-  family: "Helvetica",
-  fonts: [
-    {
-      src: "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@0.0.4/dist/Roboto-Regular.ttf",
-    },
-    {
-      src: "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@0.0.4/dist/Roboto-Bold.ttf",
-      fontWeight: "bold",
-    },
-  ],
-});
+import { CV_FONT_FAMILY } from "./cv-font";
 
 const styles = StyleSheet.create({
   page: {
     padding: 30,
-    fontFamily: "Helvetica",
+    fontFamily: CV_FONT_FAMILY,
     fontSize: 9.5,
     lineHeight: 1.3,
     color: "#000000",

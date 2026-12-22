@@ -59,7 +59,16 @@ const MAX_PHONE_DIGITS = 15;
 /** File names longer than this are truncated with an ellipsis in A03 output. */
 const MAX_FILE_NAME_DISPLAY = 50;
 
-const MONTH_WORD_RE = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\b/gi;
+/**
+ * Italian months that English abbreviations do not already prefix-match
+ * (febbraio, marzo, aprile and novembre do). Kept to whole words so that
+ * "settings" or "Reset" are not read as September.
+ */
+const ITALIAN_MONTHS = String.raw`\b(?:genn?(?:aio)?|magg?(?:io)?|giu(?:gno)?|lug(?:lio)?|ago(?:sto)?|sett?(?:embre)?|ott(?:obre)?|dic(?:embre)?)(?![a-z])`;
+const MONTH_WORD_RE = new RegExp(
+  String.raw`\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\b|${ITALIAN_MONTHS}\.?`,
+  "gi",
+);
 
 /** Page numbers, rule lines and other artefacts of PDF text extraction. */
 function isLayoutNoise(line: string): boolean {
@@ -75,7 +84,7 @@ function isDateOnlyLine(line: string): boolean {
   if (!/\d/.test(line)) return false;
   const rest = line
     .replace(MONTH_WORD_RE, "")
-    .replace(/\b(?:present|current|now|today|ongoing|to|until|since)\b/gi, "")
+    .replace(/\b(?:present|current|now|today|ongoing|to|until|since|presente|attuale|attualmente|oggi|in corso|dal|da|al|ad)\b/gi, "")
     .replace(/[^a-zA-Z]/g, "");
   return rest.length < 4;
 }
@@ -96,7 +105,7 @@ function isMostlyUppercase(line: string): boolean {
 // The space after the glyph is optional: PDF text extraction often glues the
 // bullet to the first word ("•Led a team..."). A letter must follow, so a
 // line starting with "-40% churn" is not read as a bullet.
-const BULLET_MARKER_RE = /^[-*•→‣⁃▪▸●○◦›»][ \t]*(?=[A-Za-z])/;
+const BULLET_MARKER_RE = /^[-*•→‣⁃▪▸●○◦›»][ \t]*(?=\p{L})/u;
 const NUMBERED_MARKER_RE = /^\d+[.)]\s+/;
 
 /** Remove the leading bullet glyph / list number from a line. */
@@ -141,21 +150,32 @@ export function extractBullets(text: string): string[] {
 const MONTH_INDEX: Record<string, number> = {
   jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
   jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+  gen: 0, mag: 4, giu: 5, lug: 6, ago: 7, set: 8, ott: 9, dic: 11,
 };
 
-const MONTH_ALT = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
+const MONTH_ALT = `(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|${ITALIAN_MONTHS}`;
 
 /** Optional month name followed by a four-digit year; groups: month, year. */
-const DATE_BOUND = String.raw`(?:(${MONTH_ALT})[a-z]*\.?\s+)?(\d{4})`;
+const DATE_BOUND = String.raw`(?:(${MONTH_ALT})\.?\s+)?(\d{4})`;
 /** Separator between the two bounds of a range: dash, "to" or "until". */
-const RANGE_SEP = String.raw`\s*(?:[–—-]{1,2}|\bto\b|\buntil\b)\s*`;
+const DANGLING_SEP = String.raw`\s*(?:[–—-]{1,2}|\bto\b|\buntil\b)\s*`;
+/** Italian "a", "ad" and "al" also separate a range, on the same line. */
+const RANGE_SEP = String.raw`(?:${DANGLING_SEP}|[ \t]+(?:a|ad|al)[ \t]+)`;
 /** A start bound whose end is missing at end of line: "2020 –", "Jan 2020 to". */
-const DANGLING_RANGE_RE = new RegExp(`${DATE_BOUND}${RANGE_SEP}$`, "i");
+const DANGLING_RANGE_RE = new RegExp(`${DATE_BOUND}${DANGLING_SEP}$`, "i");
+/**
+ * "al" left dangling only counts after "dal": a wrapped English line can end
+ * in "a" or "al".
+ */
+const ITALIAN_DANGLING_RANGE_RE = new RegExp(String.raw`\bdal\s+${DATE_BOUND}\s+al$`, "i");
 
 /** Find date-like patterns in text. */
 function extractDates(text: string): string[] {
   const patterns = [
     /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t)?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b/gi,
+    // "set" and "ago" are English words: they count as months only before a separator
+    /\b(?:genn?(?:aio)?|febbraio|marzo|aprile|magg?(?:io)?|giu(?:gno)?|lug(?:lio)?|agosto|sett(?:embre)?|ott(?:obre)?|novembre|dic(?:embre)?)\.?\s+\d{4}\b/gi,
+    /\b(?:set|ago)\.?\s+\d{4}(?=[ \t]*(?:[–—-]|(?:a|ad|al)\b))/gi,
     /\b\d{1,2}\/\d{4}\b/g,
     /\b\d{4}\b/g,
   ];
@@ -189,7 +209,7 @@ function monthIndexOf(token: string | undefined): number | undefined {
  */
 export function parseDateRanges(text: string, now = new Date()): MonthRange[] {
   const re = new RegExp(
-    `${DATE_BOUND}${RANGE_SEP}(?:(present|current|now|today|ongoing)|${DATE_BOUND})`,
+    `${DATE_BOUND}${RANGE_SEP}(?:(presente|present|current|now|today|ongoing|attualmente|attuale|(?:ad\\s+)?oggi|in\\s+corso)|${DATE_BOUND})`,
     "gi"
   );
 
@@ -201,6 +221,19 @@ export function parseDateRanges(text: string, now = new Date()): MonthRange[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const [full, startMonthTok, startYearTok, presentTok, endMonthTok, endYearTok] = m;
+
+    // "2018 a 2021 award winner" is English. Without "dal", two months or an
+    // Italian open end, an "a" between two years does not make a range.
+    if (
+      /\d{4}[ \t]+(?:a|ad|al)[ \t]+/i.test(full) &&
+      !/\bda(?:l)?[ \t]+$/i.test(text.slice(0, m.index)) &&
+      !(startMonthTok && endMonthTok) &&
+      !/^(?:presente|attual|ad\s|oggi|in\s+corso)/i.test(presentTok ?? "")
+    ) {
+      // Resume right after the start year so a range that follows is not lost
+      re.lastIndex = m.index + full.indexOf(startYearTok) + startYearTok.length;
+      continue;
+    }
 
     const startYear = Number(startYearTok);
     if (startYear < minYear || startYear > maxYear) continue;
@@ -286,12 +319,131 @@ const ACTION_VERBS = new Set([
   "won", "wrote", "wrought",
 ]);
 
+const words = (list: string) => list.trim().split(/\s+/);
+
+/** Regular -are verbs: participle in -ato/a/i/e, first person in -o. */
+const IT_ARE = words(`
+  abbassare accelerare accompagnare affiancare affrontare aggiornare amministrare ampliare
+  analizzare applicare assicurare aumentare automatizzare avviare calcolare centralizzare
+  certificare collaborare collaudare collegare completare configurare consolidare controllare
+  coordinare creare curare delegare digitalizzare dimezzare disegnare documentare elaborare
+  eliminare erogare esaminare facilitare fondare formalizzare formare generare guidare ideare
+  identificare illustrare implementare incrementare innovare insegnare installare integrare
+  lanciare mappare migliorare migrare modellare modernizzare monitorare motivare negoziare
+  organizzare ottimizzare partecipare pianificare pilotare portare potenziare preparare
+  presentare progettare programmare pubblicare quadruplicare raddoppiare rafforzare
+  rappresentare realizzare reclutare recuperare refattorizzare revisionare ricercare
+  ridisegnare rifattorizzare rilasciare rinnovare riorganizzare risparmiare ristrutturare
+  scalare selezionare semplificare sperimentare standardizzare strutturare superare
+  supervisionare supportare sviluppare tagliare testare trasformare triplicare validare
+  valutare velocizzare
+  abilitare accorciare acquistare addestrare agevolare allocare architettare archiviare
+  assegnare assemblare capitanare coltivare commercializzare compilare consegnare
+  consigliare consultare determinare diagnosticare dimostrare effettuare esternalizzare
+  filtrare finalizzare finanziare formulare guadagnare impostare incoraggiare indagare
+  individuare ingegnerizzare iniziare instaurare interpretare intervistare inventare
+  lavorare minimizzare misurare modificare operare orchestrare ordinare originare
+  personalizzare plasmare qualificare raccomandare registrare reingegnerizzare rilanciare
+  rimpiazzare riconciliare riparare ripristinare schedulare segnalare sintetizzare
+  sistematizzare stanziare stimolare terminare trainare unificare utilizzare verificare
+  visualizzare
+`);
+
+/** Regular -ire verbs: participle in -ito/a/i/e, first person in -isco. */
+const IT_IRE = words(`
+  acquisire contribuire costruire definire distribuire fornire garantire gestire inserire
+  istituire ridefinire snellire stabilire trasferire unire
+  chiarire concepire diminuire istruire riferire sostituire
+`);
+
+/** Irregular verbs as "participle stem:first person". */
+const IT_IRREGULAR = words(`
+  assistit:assisto assunt:assumo condott:conduco copert:copro decis:decido dirett:dirigo
+  estes:estendo intrapres:intraprendo introdott:introduco mantenut:mantengo ottenut:ottengo
+  presiedut:presiedo prodott:produco promoss:promuovo propost:propongo raggiunt:raggiungo
+  redatt:redigo ricevut:ricevo ridott:riduco rifatt:rifaccio risolt:risolvo riscritt:riscrivo
+  rivist:rivedo scelt:scelgo scritt:scrivo seguit:seguo svolt:svolgo tenut:tengo
+  tradott:traduco vendut:vendo vint:vinco
+  cresciut:cresco compost:compongo conclus:concludo convertit:converto corrett:correggo
+  eseguit:eseguo espans:espando estratt:estraggo fus:fondo predispost:predispongo
+  prevenut:prevengo previst:prevedo protett:proteggo raccolt:raccolgo riassunt:riassumo
+  rispost:rispondo scopert:scopro sostenut:sostengo
+`);
+
+/** Italian forms spelled like an English word that must not count in an English CV. */
+const ENGLISH_LOOKALIKES = new Set(words(`
+  animate applicate certificate configurate convertite curate definite determinate elaborate
+  filtrate formate fuse ideate indagate individuate interpretate ordinate portate porto
+  quadruplicate recuperate superate terminate testate triplicate unite
+`));
+
+const participles = (stem: string) => ["o", "a", "i", "e"].map((end) => stem + end);
+
+const IT_ACTION_VERBS = new Set(
+  [
+    ...IT_ARE.flatMap((verb) => [...participles(`${verb.slice(0, -3)}at`), `${verb.slice(0, -3)}o`]),
+    ...IT_IRE.flatMap((verb) => [...participles(`${verb.slice(0, -3)}it`), `${verb.slice(0, -3)}isco`]),
+    ...IT_IRREGULAR.flatMap((entry) => {
+      const [stem, firstPerson] = entry.split(":");
+      return [...participles(stem), firstPerson];
+    }),
+  ]
+    // "create", "integrate", "migrate"... are the base form of an English verb
+    // whose past tense is listed above. "prodotti" opens product lists.
+    .filter((form) => !ACTION_VERBS.has(`${form}d`) && !ENGLISH_LOOKALIKES.has(form) && form !== "prodotti"),
+);
+
+/** Forms that are also nouns: "Sviluppo di..." opens a nominal phrase. */
+const IT_HOMOGRAPHS = new Set(words(`
+  acquisto affronto archivio assegno aumento avvio calcolo certificati certificato collaudo
+  collego condotta condotte consiglio controllo coperta delegati delegato diretta dirette
+  disegno documento elaborati elaborato estratti estratto filtro fondo formato guadagno
+  incremento individuo inizio invio lancio lavoro modello negozio preparati preparato
+  prodotto progetto proposta proposte raccolta raccolte raddoppio recupero registro
+  rilascio rinnovo riparo ripristino risparmio risposta risposte ricevuta ricevute rivista
+  riviste scalo scelta scelte scritta scritte scritti seguiti seguito stimolo supporto
+  sviluppo svolta svolte taglio tenuta tenute testo utilizzo
+`));
+const IT_OF_RE = /^(?:(?:di|del|dello|della|dei|degli|delle)$|(?:d|dell)['’])/i;
+/**
+ * Singular modifiers that mark a homograph as a noun: "Supporto tecnico ai...",
+ * "Controllo qualità dei...". A verb takes an article or a plural instead
+ * ("Sviluppo applicazioni"). Compared after cleaning, hence "fullstack".
+ */
+const IT_NOUN_MODIFIERS = new Set(words(`
+  amministrativo backend commerciale continuo finale frontend fullstack operativo personale
+  qualità quotidiano tecnica tecnico
+`));
+/** Adverbs that commonly sit between "ho" and the verb. */
+const IT_ADVERBS_AFTER_HO = new Set(["anche", "inoltre", "poi", "successivamente"]);
+
+/** Whether a bullet (without its marker) opens with an action verb. */
+function startsWithActionVerb(body: string): boolean {
+  const tokens = body.split(/\s+/);
+  const clean = (token: string | undefined) => (token ?? "").toLowerCase().replace(/[^\p{L}]/gu, "");
+
+  const afterHo = clean(tokens[0]) === "ho";
+  let index = 0;
+  if (afterHo) index = IT_ADVERBS_AFTER_HO.has(clean(tokens[1])) ? 2 : 1;
+  const verb = clean(tokens[index]);
+
+  if (ACTION_VERBS.has(verb)) return !afterHo;
+  if (!IT_ACTION_VERBS.has(verb)) return false;
+  if (afterHo || !IT_HOMOGRAPHS.has(verb)) return true;
+  if (IT_NOUN_MODIFIERS.has(clean(tokens[1]))) return false;
+
+  // "Sviluppo e manutenzione di..." is as nominal as "Sviluppo di..."
+  const coordinated = /^ed?$/i.test(tokens[1] ?? "");
+  return !IT_OF_RE.test(tokens[coordinated ? 3 : 1] ?? "");
+}
+
 // ── Individual Check Functions ─────────────────────────────────────────────
 
 // ── U1. Contacts — Email ───────────────────────────────────────────────────
 
 export function checkEmail(text: string): DeterministicCheck {
-  const emailRegex = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
+  // The lookbehind tries each token once: without it a long run with no "@" is quadratic
+  const emailRegex = /(?<![^\s@])[^\s@]+@[^\s@]+\.[^\s@]+/g;
   const matches = text.match(emailRegex);
 
   if (!matches || matches.length === 0) {
@@ -417,7 +569,8 @@ export function checkWebsite(text: string): DeterministicCheck {
   }
 
   // Plain domains like "mariorossi.dev" — only match with common web TLDs
-  const domainRegex = /\b[a-zA-Z0-9][a-zA-Z0-9-]+\.([a-zA-Z]{2,6})\b(?!\/)/g;
+  // A DNS label has at most 63 characters; the bound also keeps the scan linear
+  const domainRegex = /\b[a-zA-Z0-9][a-zA-Z0-9-]{1,62}\.([a-zA-Z]{2,6})\b(?!\/)/g;
   let domainMatch: RegExpExecArray | null;
   const personalDomains: string[] = [];
 
@@ -540,10 +693,11 @@ export function checkActionVerbs(text: string): DeterministicCheck {
   let strongCount = 0;
 
   for (const bullet of bullets) {
-    const firstWord = stripBulletMarker(bullet).split(/\s+/)[0]?.toLowerCase().replace(/[^a-z]/g, "");
-    if (!firstWord) continue;
+    const body = stripBulletMarker(bullet);
+    // A bullet opening with a number or symbol is not quoted back as a weak one
+    if (!/\p{L}/u.test(body.split(/\s+/)[0] ?? "")) continue;
 
-    if (ACTION_VERBS.has(firstWord)) {
+    if (startsWithActionVerb(body)) {
       strongCount++;
     } else {
       weakBullets.push(stripBulletMarker(bullet).substring(0, 60));
@@ -607,6 +761,14 @@ const METRIC_UNITS = [
   "languages", "repositories", "repos", "services", "microservices", "endpoints",
 ].join("|");
 
+const IT_METRIC_UNITS = [
+  "utenti", "clienti", "applicazioni", "sviluppatori", "ingegneri", "persone",
+  "dipendenti", "collaboratori", "colleghi", "membri", "studenti", "progetti", "anni",
+  "mesi", "settimane", "giorni", "richieste", "transazioni", "ordini", "eventi",
+  "funzionalità", "rilasci", "paesi", "mercati", "negozi", "siti", "prodotti", "servizi",
+  "microservizi",
+].join("|");
+
 const METRIC_PATTERNS: RegExp[] = [
   /\d+(?:[.,]\d+)?\s*%/,                                          // 40%
   /\b\d+(?:[.,]\d+)?\s*(?:percent|percentage points|pp)\b/i,      // 50 percent
@@ -616,6 +778,16 @@ const METRIC_PATTERNS: RegExp[] = [
   new RegExp(String.raw`\b(?:team|group|squad|crew|staff)\s+of\s+\d+`, "i"),
   new RegExp(String.raw`\b\d+(?:[.,]\d+)?\s+(?:[a-z]+\s+){0,2}(?:${METRIC_UNITS})\b`, "i"),
   /\b(?:doubled|tripled|quadrupled|halved)\b/i,
+  // Italian
+  /\d+(?:[.,]\d+)?\s*per\s?cento\b/i,
+  /\b\d+(?:[.,]\d+)?\s*(?:mila|milion[ei]|miliard[oi]|volte)\b/i,
+  /\b(?:team|gruppo|squadra)\s+di\s+\d+/i,
+  new RegExp(String.raw`\b\d+(?:[.,]\d+)?\s+(?:\p{L}+\s+){0,2}(?:${IT_METRIC_UNITS})(?!\p{L})`, "iu"),
+  /\b(?:raddoppiat|triplicat|quadruplicat|dimezzat)[oaie]\b/i,
+  // Italian writes the currency after the amount: "50.000 €"
+  /\d\s?(?:€|eur(?:o)?\b)/i,
+  // "ore" is also English ("2 iron ore mines"), so it needs an Italian context.
+  /\b\d+(?:[.,]\d+)?\s+ore(?=\s+(?:di|a|al|alla|in|per|ogni|settimanali|mensili|annue|lavorative|uomo|risparmiate)\b|\s*[.,;)]|\s*$)/i,
 ];
 
 export function checkMetrics(text: string): DeterministicCheck {
@@ -655,27 +827,28 @@ const SECTION_GROUPS: Array<{ name: string; aliases: string[] }> = [
     aliases: [
       "experience", "work experience", "professional experience", "employment",
       "employment history", "work history", "career history", "esperienza",
-      "esperienze professionali", "esperienza lavorativa",
+      "esperienze professionali", "esperienza lavorativa", "esperienze lavorative",
+      "esperienza professionale", "esperienze",
     ],
   },
   {
     name: "Education",
-    aliases: ["education", "education & training", "academic", "academic background", "training", "istruzione", "formazione"],
+    aliases: ["education", "education & training", "academic", "academic background", "training", "istruzione", "formazione", "istruzione e formazione", "formazione e istruzione"],
   },
   {
     name: "Skills",
     aliases: [
       "skills", "technical skills", "key skills", "core skills", "core competencies",
-      "competencies", "tech stack", "competenze", "competenze tecniche",
+      "competencies", "tech stack", "competenze", "competenze tecniche", "capacità e competenze",
     ],
   },
   {
     name: "Summary",
-    aliases: ["summary", "professional summary", "profile", "about", "about me", "objective", "profilo", "sommario"],
+    aliases: ["summary", "professional summary", "profile", "about", "about me", "objective", "profilo", "sommario", "profilo professionale"],
   },
   { name: "Projects", aliases: ["projects", "selected projects", "side projects", "progetti"] },
   { name: "Certifications", aliases: ["certifications", "certificates", "certification", "certificazioni"] },
-  { name: "Languages", aliases: ["languages", "lingue"] },
+  { name: "Languages", aliases: ["languages", "lingue", "competenze linguistiche"] },
   { name: "Publications", aliases: ["publications", "talks", "talks & publications", "pubblicazioni"] },
 ];
 
@@ -773,7 +946,7 @@ export function checkRecentEndDate(text: string): DeterministicCheck {
   const dangling = text
     .split("\n")
     .map(l => l.trim())
-    .filter(l => DANGLING_RANGE_RE.test(l));
+    .filter(l => DANGLING_RANGE_RE.test(l) || ITALIAN_DANGLING_RANGE_RE.test(l));
 
   if (dangling.length > 0) {
     return warning("S04", "structure", "Recent Roles Without End Date",
@@ -827,7 +1000,7 @@ export function checkSkillsFormat(text: string): DeterministicCheck {
 
   // Skills header must start its own line; capture until the next section.
   const skillsSection = lower.match(
-    /(?:^|\n)[ \t]*(?:technical skills|key skills|core competencies|competenze tecniche|competenze|skills)[ \t]*:?[ \t]*\n?([\s\S]*?)(?:\n[ \t]*(?:experience|work experience|professional experience|employment|education|summary|projects|certifications|languages|publications|about|profile)\b|$)/
+    /(?:^|\n)[ \t]*(?:technical skills|key skills|core competencies|competenze tecniche|capacità e competenze|competenze(?![ \t]+linguistiche)|skills)[ \t]*:?[ \t]*\n?([\s\S]*?)(?:\n[ \t]*(?:experience|work experience|professional experience|employment|education|summary|projects|certifications|languages|publications|about|profile|interests|esperienz[ae]|istruzione|formazione|profilo|sommario|progetti|certificazioni|lingue|pubblicazioni|interessi|capacità e competenze|competenze linguistiche)\b|$)/
   );
   if (!skillsSection) {
     return warning("A02", "ats_specific", "Skills Parsability",

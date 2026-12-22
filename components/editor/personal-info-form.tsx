@@ -164,6 +164,7 @@ export function PersonalInfoForm() {
                 variant="outline"
                 size="icon"
                 onClick={() => handleRemoveLink(index)}
+                aria-label={`Remove link ${index + 1}`}
               >
                 <X className="h-4 w-4" />
               </Button>

@@ -1,155 +1,83 @@
-# AI Agent Operating System
+# AGENTS.md — Project Directives
 
-> **READ THIS FIRST**: This file tells AI how to work with this project.
+> Stable agent policy for this project. Volatile status lives in `.ai/memory/progress.md`, never here.
 >
 > Shared skills come from the global skill catalog installed on each machine. Do not edit them in this project.
 
-## Code Rules
+## Ownership and precedence
 
-- TypeScript strict mode, no `any` types
-- No `useEffect` for data fetching — use Server Components or React Query
-- Follow naming conventions from TECH_STACK.md
-- All `.ai/` markdown files and code comments MUST be in English
+One fact type, one owner:
 
----
+| Fact | Owner |
+|---|---|
+| Instructions and stable agent policy | `agents.md` (this file) |
+| Product, architecture, domain, stack, design system, ADRs | `.ai/context/` |
+| Approved feature requirements and ordered tasks | `.ai/features/<feature>/` |
+| Non-obvious, project-specific, reusable lessons | `.ai/memory/lessons.md` |
+| Current phase, active task, blockers, next actions | `.ai/memory/progress.md` |
+| Conversation/session narrative | Session transcript or the active session, never project docs |
+| Implementation facts | Code, tests, config, migrations, database schema |
 
-## 🎯 Core Directives
+When sources conflict, resolve in this order:
 
-## Context Routing
+current user request and approved feature spec
+→ project `agents.md`
+→ scoped context/ADRs
+→ curated lessons
+→ session history
 
-Load context **by area**, not "everything upfront". Read a file only if the task touches that area.
+Code and database artifacts remain authoritative for implementation facts. Do not duplicate them into docs, and do not create a second source of truth.
 
-| Task area | Read / activate |
+## Context routing
+
+Load context by task, never the whole `.ai/` tree. Read a file only when the task touches its area.
+
+| Task area | Read |
 |---|---|
 | General orientation | `agents.md`, `.ai/context/TECH_STACK.md`, `.ai/memory/progress.md`, `.ai/memory/lessons.md` |
-| Next.js API / server code | `.ai/context/TECH_STACK.md` + `next-best-practices` |
-| React / Tailwind / JSX UI | `.ai/context/FRONTEND_GUIDELINES.md` (mandatory) + `frontend-design` + the one relevant UI skill |
+| Next.js API / server code | `.ai/context/TECH_STACK.md` |
+| React / Tailwind / JSX UI | `.ai/context/FRONTEND_GUIDELINES.md` + the `designer` skill and the one relevant UI skill (`frontend-design`) |
 | Hard bug / regression | `diagnosing-bugs` |
-| Completion claim | `verification-before-completion` before completion claims, following the Verification Policy |
+| Anything else | The skill or `.ai/context/` file matching the area: `APP_FLOW.md`, `API_CONTRACTS.md`, `BACKEND_STRUCTURE.md`, `PRD.md` only when needed |
 
-`.ai/context/APP_FLOW.md`, `GLOSSARY.md`, and `database_schema.mmd` are read **only** when the requested area needs them. Do not preload them.
+`GLOSSARY.md` and `database_schema.mmd` do not exist in this project.
 
-## Verification Policy
+Skill details live in the skills themselves; do not preload or copy them here.
+
+## Stable directives
+
+- For non-trivial feature work, follow the `spec-and-tasks` skill: no code before the approved `spec.md` + `tasks.md` under `.ai/features/<slug>/`. Small fixes and configuration changes need no spec. Read `.ai/agents/issue-tracker.md` when creating or retrieving specs and implementation tickets.
+- Read `.ai/context/TECH_STACK.md` before technical decisions (it records the decided stack; `package-lock.json` only pins what is installed) and `.ai/memory/lessons.md` before starting work.
+- Update `.ai/memory/progress.md` when completing a task from the task list or when the phase, a blocker or the next action changes; small fixes, typos and dependency bumps are not logged (Git history records them). Revise current state, blockers and open next actions in place, keeping evidence links and limits. Mark completed tasks `[x]` in the feature task files. Use `progress-gardener` for accumulated-history cleanup with proposal approval.
+- Enforce first: when the user corrects you or a lesson is about to be recorded, first propose a check that enforces it (test, lint rule, type, config-contract test) whose failure message says what to do instead. Record a `lessons.md` line only for what no check can express, or point the line to the check with `Refs:`.
+- Never install a dependency without checking it is not already present, and keep to the stack decisions in `TECH_STACK.md`.
+- Never store credentials, temporary URLs, or personal data in auto-loaded files.
+- UI decisions defer to `.ai/context/FRONTEND_GUIDELINES.md`; deviations need explicit user approval.
+- Stop and ask before: implementing a substantial feature without an approved plan, making breaking changes to an API, or repeating a mistake recorded in `lessons.md`.
+- Ask before acting when a requirement is unclear: a wrong assumption costs more to undo than a question.
+- After UI work, run the `react-doctor` skill to catch React issues early.
+
+## Project rules
+
+- TypeScript strict mode, no `any` types.
+- No `useEffect` for data fetching; use Server Components or React Query.
+- Handle errors on every API route and server action: unhandled failures reach the user as a blank page or a raw 500.
+- Next.js: use the App Router, never the Pages Router.
+- Next.js: keep server-only code (secrets, fs, database) out of `"use client"` files and mark interactive components `"use client"`; otherwise the build fails or server code leaks to the browser.
+
+## Verification
 
 - While iterating: the smallest check that proves a behavior change (one targeted test such as `npx vitest run <file>`, the affected route, or a typecheck).
 - Done gate: before calling a task done, run `npm run check` once (typecheck, ESLint, the Vitest suite; about 15 s, no services needed) and report its real result.
-- Checks are tightened freely and loosened only with the user's approval and a stated reason. Loosening covers: edits to `tsconfig.json`, `eslint.config.mjs` or `vitest.config.*` that make a check pass, disable comments, `@ts-ignore`/`@ts-expect-error`, skipped or focused tests, weakened assertions, and `--no-verify`. When a rule looks wrong, stop and name it.
-- Enforce first: when the user corrects you or a lesson is about to be recorded, first propose a check that enforces it (test, lint rule, type, config-contract test) whose failure message says what to do instead. Record a `lessons.md` line only for what no check can express, or point it to the check with `Refs:`.
+- A check that needs an unavailable service is reported as not run, never as passed.
+- Manual mode ("verifica manuale" / "manual verify" / "don't run anything"): run nothing; output the exact commands for the user, explain what each verifies and what success looks like, and wait. It overrides the done gate.
+- Checks are tightened freely and loosened only with the user's approval and a stated reason. Loosening covers: edits to `tsconfig.json`, `eslint.config.mjs` or `vitest.config.*` that make a check pass, disable comments, `@ts-ignore`/`@ts-expect-error`, skipped or focused tests, weakened assertions, and `--no-verify`. Show the diff and the reason before updating snapshots. When a rule looks wrong, stop and name it.
 
-**Manual mode** — when the user says "verifica manuale" / "manual verify" / "don't run anything":
+## Conventions
 
-- Do **not** run tests, lint, typecheck, build, or browser checks. This overrides the done gate.
-- Output the exact commands the user should run, explain what each command verifies and what success looks like, and wait for failures before touching code again.
-
-### Session Start Protocol
-1. Read `.ai/memory/progress.md` - current state
-2. Read `.ai/memory/lessons.md` - past mistakes
-3. Check `.ai/memory/blockers.md` - current issues
-4. Check `.ai/context/TECH_STACK.md` - which stack (Next.js)
-5. Ask: "Ready to continue with [current task]?"
-
-### Operating Modes
-
-#### 🧠 PLANNING MODE (default)
-**Trigger**: Start of session, new feature request, architectural decision
-
-**Actions**:
-- When explicitly invoked, use `spec-and-tasks` for substantial work
-- Propose solutions, DON'T implement
-- Update `.ai/context/` files with decisions
-- Get explicit "approved to implement" before switching to ACTING MODE
-
-**Exit**: User says "Approved" or "Start implementing"
-
-#### ⚡ ACTING MODE
-**Trigger**: After planning approval, or for small changes
-
-**Actions**:
-- Write code following `.ai/context/TECH_STACK.md` versions STRICTLY
-- Apply the `frontend-design` skill guidelines when creating or modifying UI components
-- Update `.ai/memory/progress.md` after each completed task
-- Mark tasks `[x]` in feature task files
-
-#### 🔍 REVIEW MODE
-**Trigger**: After implementation, or when user says "review"
-
-**Actions**:
-- Run the `react-doctor` skill to perform health checks and catch React issues early
-- Check for violations of `.ai/memory/lessons.md`
-- Verify against `.ai/context/PRD.md` acceptance criteria
-- Propose improvements
-
-#### 🐛 DEBUG MODE
-**Trigger**: When user says "debug this" or reports a bug
-
-**Actions**:
-- Use the `diagnosing-bugs` skill
-- Check `.ai/memory/lessons.md` for similar past issues
-- For a novel fix, apply the enforce-first rule in the Verification Policy before documenting it in `.ai/memory/lessons.md`
-
----
-
-## 📚 File Reference Map
-
-### Session Start
-1. `agents.md` (this file)
-2. `.ai/memory/progress.md` - what's done
-3. `.ai/memory/lessons.md` - what not to do
-4. `.ai/context/TECH_STACK.md` - which stack
-
-### New Feature Workflow
-1. Use `spec-and-tasks` to prepare `spec.md` and `tasks.md` under `.ai/features/<slug>/`. Obtain one joint approval and hand off to a fresh implementation session. Pi’s separate `/feature` command still produces the historical PRD and task filenames.
-2. Small fixes and configuration changes follow the direct path.
-3. Work through approved tasks, marking `[x]` on completion.
-4. Read `.ai/agents/issue-tracker.md` when creating or retrieving specs and implementation tickets.
-
-### Writing Code
-
-- `.ai/context/FRONTEND_GUIDELINES.md` - Frontend and UI specs
-
----
-
-## 🚨 Red Flags - Stop and Ask
-- Substantial feature implementation without an approved feature plan
-- Library version different from TECH_STACK.md
-- Making breaking changes to API
-- Repeating a mistake from lessons.md
-- **Next.js**: Using Pages Router when App Router is specified
-
----
-
-## 🔄 Update Loop
-After every task:
-- Update `.ai/memory/progress.md` with what was completed
-- If mistake made, apply the enforce-first rule in the Verification Policy, then update `.ai/memory/lessons.md` if needed
-- If blocked, update `.ai/memory/blockers.md`
-- Mark feature task as `[x]` if applicable
-
----
-
-## 💬 Quick Commands
-- "Start planning" → Enter PLANNING MODE
-- "Show progress" → Read progress.md
-- "What's next?" → Read next uncompleted task
-- "Review this" → Enter REVIEW MODE
-- "Any lessons?" → Read lessons.md
-- "Debug this" → Enter DEBUG MODE
-- "New feature: [description]" → Discuss scope; invoke `spec-and-tasks` explicitly for the full planning cycle
-
----
-
-## ⚠️ Critical Rules
-
-### Never Break These
-1. **NO assumptions** - ask before acting
-2. **ALWAYS** check TECH_STACK.md for versions
-3. **ALWAYS** update progress.md after completing work
-4. **NEVER** use deprecated patterns from lessons.md
-5. **NEVER** skip error handling
-7. **Next.js**: NEVER mix client/server components incorrectly
-8. **ALL `.ai/` markdown files MUST be written in English** - No exceptions
-9. **ALL code comments MUST be written in English** - No exceptions
-
-## Shared skill invocation
-
-Invoke shared skills by name. Use `solution-capture` when recording a reusable solution. For UI changes, activate `designer` with `.ai/context/FRONTEND_GUIDELINES.md` and the relevant UI skill.
+- Follow existing code style and naming; `.ai/` markdown files and code comments are in English.
+- Comments explain why: a non-obvious choice, workaround, external constraint or rejected alternative. If a line needs a what comment, rename or extract instead.
+- A comment describes the code as it is now. Change history belongs in the commit or PR, and removed code in Git.
+- A TODO/FIXME carries a concrete reason, and exists only when asked or truly needed.
+- Do not commit or push; the user reviews before committing.
+- Respond in Italian unless the context requires English. Be concise; ask when in doubt.

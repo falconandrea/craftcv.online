@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Dashboard | CraftCV",
+  title: "Dashboard",
   description: "Initialize your workspace. Start a new CV from scratch, import a PDF with AI, or restore a backup.",
   robots: {
     index: false,

@@ -115,6 +115,7 @@ export function SkillsForm() {
                       <button
                         type="button"
                         onClick={() => handleRemoveSkill(index)}
+                        aria-label={`Remove ${skill}`}
                         className="hover:text-red-500"
                       >
                         <X className="h-3 w-3" />
@@ -141,6 +142,7 @@ export function SkillsForm() {
           type="button"
           variant="outline"
           onClick={handleAddSkill}
+          aria-label="Add skill"
           disabled={!inputValue.trim()}
         >
           <Plus className="h-4 w-4" />
