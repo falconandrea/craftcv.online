@@ -45,7 +45,7 @@ Verify: read the first lines; `grep -c "In Active Development" README.md` return
 
 ## T5 — Gate and served-output check
 
-Status: open
+Status: done
 Depends on: T1–T4
 
 - Run `npm run check` once, then `npm run build`.
