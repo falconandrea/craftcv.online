@@ -5,13 +5,15 @@
 //   2. Body Markdown (content only — navigation, scripts, styles stripped)
 // Keep this file in sync with the rendered HTML in app/<route>/page.tsx.
 
+import { SITE_FORMULA } from "@/lib/site";
+
 export interface AgentMarkdown {
   // Raw markdown body, INCLUDING the YAML frontmatter block.
   body: string;
 }
 
 const HOME = `---
-title: CraftCV — AI CV Builder with Rule-Based ATS Checks
+title: ${SITE_FORMULA}
 description: Build your CV with AI Optimize checks against existing career details, 16 rule-based ATS checks and job keyword analysis. Free, open source, no account required.
 ---
 

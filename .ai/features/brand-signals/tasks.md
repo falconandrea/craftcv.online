@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md).
 
 ## T1 — One formula for title and Open Graph
 
-Status: open
+Status: done
 
 - Add the formula constant to `lib/site.ts`; use it for the root title, root `og:title`, both OG image alt texts and the home Markdown frontmatter title.
 - Bump only the home `lastModified` in `app/sitemap.ts` to the implementation date.

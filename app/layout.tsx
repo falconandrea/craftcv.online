@@ -5,7 +5,7 @@ import Script from "next/script";
 import "./globals.css";
 
 import { Toaster } from "@/components/ui/sonner";
-import { SITE_URL } from "@/lib/site";
+import { SITE_FORMULA, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "CraftCV — AI CV Builder with Rule-Based ATS Checks",
+    default: SITE_FORMULA,
     template: "%s | CraftCV",
   },
   description:
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: SITE_URL,
-    title: "CraftCV — AI CV Builder with Rule-Based ATS Checks",
+    title: SITE_FORMULA,
     description:
       "Build your CV with AI Optimize checks against existing career details, 16 rule-based ATS checks and job keyword analysis. Free, open source, no account required.",
     siteName: "CraftCV",
