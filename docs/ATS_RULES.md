@@ -127,6 +127,8 @@ from outside the document is today's date, used to close a range marked
   `deterministicChecks` + `lintScore` with `aiUnavailable: true`, and the UI
   drops the AI sections instead of erroring. Validation lives in
   `lib/ats-ai-response.ts`.
+- The AI evaluation lets the model reason within an 8000-token budget. If the
+  answer is unusable or the call fails, one more attempt runs with reasoning off.
 - With a job description, the deterministic keyword scan runs first and is
   injected into the prompt as ground truth, so the two keyword numbers on
   screen cannot disagree. `gapReport.keywordScore` is `null` when the posting

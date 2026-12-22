@@ -9,6 +9,7 @@
 import OpenAI from "openai";
 import type { KeywordAnalysis, KeywordMatchDetail, GapReport, KeywordCategory, KeywordImportance } from "@/lib/jd-types";
 import { JD_EXTRACT_SYSTEM_PROMPT } from "@/lib/ai/prompts/jd-extract";
+import { noReasoningParams } from "@/lib/ai/reasoning";
 import { parseJsonObject } from "@/lib/ai/parse-model-response";
 
 // ─── Stage 1: LLM Keyword Extraction ───────────────────────────────────
@@ -60,6 +61,7 @@ export async function extractKeywords(jdText: string): Promise<KeywordAnalysis> 
     model,
     max_tokens: 2000,
     temperature: 0.1,
+    ...noReasoningParams(baseURL, model),
     messages: [
       { role: "system", content: JD_EXTRACT_SYSTEM_PROMPT },
       {
