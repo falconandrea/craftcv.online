@@ -35,7 +35,7 @@ Verify: `npm run typecheck`; rendered link checked in T5. Criteria: AC1.
 
 ## T4 — README top and llms.txt name
 
-Status: open
+Status: done
 
 - Apply Behavior 3; leave the rest of the README as is.
 - Spell the name "CraftCV" in the heading of `public/llms.txt`.

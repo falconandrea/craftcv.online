@@ -1,8 +1,9 @@
-# CraftCV: AI CV Builder with Rule-Based ATS Checks
+# CraftCV — open-source CV builder
 
-Build and tailor CVs with AI Optimize, which compares proposed edits against existing career details. Separate rule-based ATS checks and job keyword analysis help identify concrete gaps. Built with Next.js.
+Build and tailor your CV for free, without an account: AI Optimize checks its suggestions against the career details you already entered, and 16 rule-based ATS checks show concrete gaps.
 
-> **Status**: In Active Development
+**Live**: https://craftcv.online
+
 > **Privacy**: Local-first. Editor data is stored in your browser. AI features and ATS analysis send content through the server to an external provider; see the privacy details below.
 
 ---

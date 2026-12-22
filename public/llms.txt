@@ -1,4 +1,4 @@
-# Craft CV
+# CraftCV
 
 CV builder with AI Optimize and 16 rule-based ATS checks. Free, open source, no account required.
 
