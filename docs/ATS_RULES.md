@@ -72,6 +72,22 @@ score, because its own message tells the user the item is optional.
 Never widen this to "any short line": the contact and date lines end up in the
 denominator and every bullet check reports nonsense.
 
+### Italian
+
+English and Italian vocabularies are merged; there is no language detection.
+
+- **Action verbs:** past participles (every gender and number) and first-person
+  present, with or without a leading `ho`. Forms that are also nouns
+  (`sviluppo`, `supporto`, `progetto`...) are weak when followed by
+  `di`/`del`/`dell'`... Forms spelled like an English verb or word (`create`,
+  `integrate`, `certificate`...) are not counted, so English results do not move.
+- **Metrics:** Italian units (`utenti`, `anni`...), `team|gruppo|squadra di N`,
+  `per cento`, `mila`/`milioni`/`miliardi`, `N volte`, `raddoppiato` and similar.
+- **Dates:** full and abbreviated months, `a`/`ad`/`al` as range separators,
+  `presente`/`attuale`/`attualmente`/`oggi`/`in corso` as open ends.
+- **Sections and skills:** the headings written by `cv-document.tsx` in `it`.
+  `Interessi`, like `Interests`, ends the skills section but is not scored.
+
 ## Scoring
 
 ```
@@ -113,3 +129,6 @@ from outside the document is today's date, used to close a range marked
   PDF rendered by `cv-document.tsx`. Hand-written strings do not reproduce how
   extraction splits lines, so a rule change is not verified until this suite
   passes. Refresh the fixture by re-rendering and pasting the output unchanged.
+- `lib/ats-rules.italian.test.ts` — Italian rules, IT/EN parity on two rendered
+  CVs (`lib/__fixtures__/cv-parity.ts`) and the verbatim Italian export
+  `lib/__fixtures__/craftcv-export-it.txt`, refreshed the same way.
