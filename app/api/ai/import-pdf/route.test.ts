@@ -39,6 +39,14 @@ function upload(ip = `10.0.0.${++clientCounter}`) {
 }
 
 describe("POST /api/ai/import-pdf", () => {
+  it("disables default reasoning on the verified OpenRouter model", async () => {
+    vi.stubEnv("AI_PROVIDER_BASE_URL", "https://openrouter.ai/api/v1");
+    vi.stubEnv("AI_PROVIDER_MODEL", "deepseek/deepseek-v4.1-flash");
+    reply('{"summary":"Backend engineer."}');
+    await upload();
+    expect(complete.mock.calls[0][0].reasoning).toEqual({ enabled: false });
+  });
+
   it("recovers the extraction after a garbage prefix containing a stray brace", async () => {
     reply('{#start#\n{"summary":"Backend engineer.","skills":["Go"]}');
     const response = await upload();
