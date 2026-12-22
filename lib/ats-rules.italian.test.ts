@@ -85,9 +85,16 @@ describe("Italian equivalents of common English verbs", () => {
     "Raccolta di", "Utilizzo di", "Lavoro di", "Invio delle", "Acquisto di", "Risposta delle",
     "Archivio dei", "Sviluppo d'interfacce e", "Sviluppo d’interfacce e",
     "Sviluppo e manutenzione di", "Progetto ed esecuzione dei", "Mi occupo di", "Porto",
-    "Definite",
+    "Definite", "Supporto tecnico ai", "Controllo qualità dei", "Progetto personale per",
+    "Sviluppo full-stack di", "Sviluppo frontend con",
   ])("counts %s as weak", (opening) => {
     expect(verbScore(`${opening} servizi interni`)).toBe("0/2");
+  });
+
+  it.each([
+    "Sviluppo applicazioni e", "Sviluppo nuovi", "Controllo i",
+  ])("keeps %s strong", (opening) => {
+    expect(verbScore(`${opening} servizi interni`)).toBe("2/2");
   });
 
   it("still reads two coordinated verbs as strong", () => {
@@ -102,6 +109,7 @@ describe("Italian metrics", () => {
     "squadra di 3", "30 per cento", "12 mila", "2 milioni", "1 miliardo", "3 volte",
     "raddoppiato le vendite", "triplicata la base", "dimezzati i tempi",
     "20 ore a settimana", "40 ore di formazione",
+    "50.000 €", "50.000€", "1.200.000 euro", "300 EUR",
   ])("reads %s as measurable", (metric) => {
     const text = `• Gestito ${metric}\n• Gestito ${metric}`;
     expect(checkMetrics(text).status).toBe("passed");
@@ -173,8 +181,17 @@ describe("Italian dates", () => {
     },
   );
 
-  it("counts an Italian month and year like an English one", () => {
-    expect(checkDates("Luglio 2020").status).toBe(checkDates("July 2020").status);
+  it.each([
+    ["Gennaio", "January"], ["Febbraio", "February"], ["Marzo", "March"], ["Aprile", "April"],
+    ["Maggio", "May"], ["Giugno", "June"], ["Luglio", "July"], ["Agosto", "August"],
+    ["Settembre", "September"], ["Ottobre", "October"], ["Novembre", "November"],
+    ["Dicembre", "December"],
+  ])("counts %s and a year like %s", (italian, english) => {
+    const summary = (month: string) => {
+      const { status, message } = checkDates(`${month} 2020 – Presente`);
+      return { status, message };
+    };
+    expect(summary(italian)).toEqual(summary(english));
   });
 
   it("leaves Italian date-only lines out of the prose bullets", () => {

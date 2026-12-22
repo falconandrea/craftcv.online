@@ -81,12 +81,13 @@ English and Italian vocabularies are merged; there is no language detection.
   present, with or without a leading `ho`. Forms that are also nouns
   (`sviluppo`, `supporto`, `progetto`...) are weak when followed by
   `di`/`del`/`dell'`/`d'`..., also after a coordinated noun (`Sviluppo e
-  manutenzione di`). One of `anche`, `inoltre`, `poi`, `successivamente` may
+  manutenzione di`) or by a singular modifier (`Supporto tecnico`,
+  `Controllo qualità`). One of `anche`, `inoltre`, `poi`, `successivamente` may
   follow `ho`. Forms spelled like an English verb or word (`create`,
   `integrate`, `porto`...) are not counted.
 - **Metrics:** Italian units (`utenti`, `anni`...; `ore` only before words such
   as `di` or `settimanali`, because of the English "iron ore"), `team|gruppo|squadra di N`,
-  `per cento`, `mila`/`milioni`/`miliardi`, `N volte`, `raddoppiato` and similar.
+  amounts followed by `€`/`euro`/`EUR`, `per cento`, `mila`/`milioni`/`miliardi`, `N volte`, `raddoppiato` and similar.
 - **Dates:** full and abbreviated months, `a`/`ad`/`al` as range separators,
   `presente`/`attuale`/`attualmente`/`oggi`/`in corso` as open ends. An
   `a`/`ad`/`al` range needs `dal`/`da`, a month on both sides or an Italian open
@@ -95,8 +96,9 @@ English and Italian vocabularies are merged; there is no language detection.
   `Interessi`, like `Interests`, ends the skills section but is not scored.
 
 The Italian vocabulary is meant to leave English results unchanged;
-`lib/ats-rules.english.test.ts` holds sample CVs to their earlier results. One
-deliberate exception: an `Interests` heading now ends the skills section.
+`lib/ats-rules.english.test.ts` holds sample CVs to their earlier results. Two
+deliberate exceptions: an `Interests` heading now ends the skills section, and
+an amount followed by `€` counts as a metric.
 
 ## Scoring
 

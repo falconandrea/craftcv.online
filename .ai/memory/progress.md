@@ -8,7 +8,7 @@
 - **Branch**: `develop`. Since PR #20 it carries only docs/test commits (agent workflow docs). Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
-- **PDF font / a11y branch** (2026-12-22): verified on a local build with the Google UI font stubbed (the sandbox cannot reach it). Not verified: the unmodified `npm run build`, the preview in a browser with a PDF viewer, screen readers, real devices and production. Greys using `text-white/30-40` in ATS results remain.
+- **PDF font / a11y branch** (2026-12-22): `npm run build` passes unmodified; browser checks ran on a build with the Google UI font stubbed. Not verified: the Docker image, the preview in a browser with a PDF viewer, screen readers, real devices and production. Greys using `text-white/30-40` in ATS results remain.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.
   - The 5-scenario grounding E2E and the ATS hardening E2E are pending.

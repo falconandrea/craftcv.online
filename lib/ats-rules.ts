@@ -174,7 +174,7 @@ function extractDates(text: string): string[] {
   const patterns = [
     /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t)?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b/gi,
     // "set" and "ago" are English words: they count as months only before a separator
-    /\b(?:genn?(?:aio)?|magg?(?:io)?|giu(?:gno)?|lug(?:lio)?|agosto|sett(?:embre)?|ott(?:obre)?|dic(?:embre)?)\.?\s+\d{4}\b/gi,
+    /\b(?:genn?(?:aio)?|febbraio|marzo|aprile|magg?(?:io)?|giu(?:gno)?|lug(?:lio)?|agosto|sett(?:embre)?|ott(?:obre)?|novembre|dic(?:embre)?)\.?\s+\d{4}\b/gi,
     /\b(?:set|ago)\.?\s+\d{4}(?=[ \t]*(?:[–—-]|(?:a|ad|al)\b))/gi,
     /\b\d{1,2}\/\d{4}\b/g,
     /\b\d{4}\b/g,
@@ -405,6 +405,15 @@ const IT_HOMOGRAPHS = new Set(words(`
   sviluppo svolta svolte taglio tenuta tenute testo utilizzo
 `));
 const IT_OF_RE = /^(?:(?:di|del|dello|della|dei|degli|delle)$|(?:d|dell)['’])/i;
+/**
+ * Singular modifiers that mark a homograph as a noun: "Supporto tecnico ai...",
+ * "Controllo qualità dei...". A verb takes an article or a plural instead
+ * ("Sviluppo applicazioni"). Compared after cleaning, hence "fullstack".
+ */
+const IT_NOUN_MODIFIERS = new Set(words(`
+  amministrativo backend commerciale continuo finale frontend fullstack operativo personale
+  qualità quotidiano tecnica tecnico
+`));
 /** Adverbs that commonly sit between "ho" and the verb. */
 const IT_ADVERBS_AFTER_HO = new Set(["anche", "inoltre", "poi", "successivamente"]);
 
@@ -421,6 +430,7 @@ function startsWithActionVerb(body: string): boolean {
   if (ACTION_VERBS.has(verb)) return !afterHo;
   if (!IT_ACTION_VERBS.has(verb)) return false;
   if (afterHo || !IT_HOMOGRAPHS.has(verb)) return true;
+  if (IT_NOUN_MODIFIERS.has(clean(tokens[1]))) return false;
 
   // "Sviluppo e manutenzione di..." is as nominal as "Sviluppo di..."
   const coordinated = /^ed?$/i.test(tokens[1] ?? "");
@@ -774,6 +784,8 @@ const METRIC_PATTERNS: RegExp[] = [
   /\b(?:team|gruppo|squadra)\s+di\s+\d+/i,
   new RegExp(String.raw`\b\d+(?:[.,]\d+)?\s+(?:\p{L}+\s+){0,2}(?:${IT_METRIC_UNITS})(?!\p{L})`, "iu"),
   /\b(?:raddoppiat|triplicat|quadruplicat|dimezzat)[oaie]\b/i,
+  // Italian writes the currency after the amount: "50.000 €"
+  /\d\s?(?:€|eur(?:o)?\b)/i,
   // "ore" is also English ("2 iron ore mines"), so it needs an Italian context.
   /\b\d+(?:[.,]\d+)?\s+ore(?=\s+(?:di|a|al|alla|in|per|ogni|settimanali|mensili|annue|lavorative|uomo|risparmiate)\b|\s*[.,;)]|\s*$)/i,
 ];

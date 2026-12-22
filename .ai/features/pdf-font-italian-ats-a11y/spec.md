@@ -20,7 +20,7 @@ One PR, three independent fixes (bundling approved by the user).
 ### 2. Italian in `lib/ats-rules.ts`
 Merged IT+EN vocabularies, no language detection.
 - **Action verbs:** past participles (all gender/number forms) and first-person present, each optionally preceded by "ho". Tokenising must keep accented letters.
-- **Homographs:** forms that are also nouns ("sviluppo", "supporto", "progetto", "controllo", "lancio") are weak when followed by di/del/dello/della/dell'/dei/degli/delle ("Sviluppo di..."), strong otherwise ("Sviluppo applicazioni...").
+- **Homographs:** forms that are also nouns ("sviluppo", "supporto", "progetto", "controllo", "lancio") are weak when followed by di/del/dello/della/dell'/dei/degli/delle ("Sviluppo di...") or by a singular modifier ("Supporto tecnico ai...", "Controllo qualità dei..."), strong otherwise ("Sviluppo applicazioni...").
 - **Metrics:** Italian units (e.g. utenti, clienti, applicazioni, sviluppatori, persone, progetti, anni, mesi, ore), "team|gruppo|squadra di N", "per cento", mila/milioni/miliardi, "N volte", raddoppiato/triplicato/dimezzato in gender/number forms.
 - **Sections:** add "esperienze lavorative" and "istruzione e formazione" (its 13-character tail exceeds the 12 allowed after "istruzione"). Every `it` heading in `cv-document.tsx` must be handled; "Interessi" is not a scored group (nor is "Interests").
 - **Dates:** full and abbreviated Italian months in `MONTH_INDEX`, `MONTH_ALT`, `extractDates` and `MONTH_WORD_RE` (date-only lines); open ends presente/attuale/attualmente/oggi/in corso; separators a/ad/al. Today "Settembre 2020 – Dicembre 2021" is not parsed and "Febbraio 2020" only matches by its `feb` prefix.
