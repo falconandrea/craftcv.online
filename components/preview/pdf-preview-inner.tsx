@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { pdf } from "@react-pdf/renderer";
-import { CVDocument } from "@/components/pdf/cv-document";
+import { CVDocument, retryFailedFontLoads } from "@/components/pdf/cv-document";
 import type { CVState } from "@/state/types";
 
 export function PDFPreviewInner({ cv, isTyping }: { cv: CVState; isTyping: boolean }) {
@@ -11,6 +11,7 @@ export function PDFPreviewInner({ cv, isTyping }: { cv: CVState; isTyping: boole
     // (generating) whenever it differs from the CV passed in.
     const [builtCv, setBuiltCv] = useState<CVState | null>(null);
     const isGenerating = builtCv !== cv;
+    const [hasFailed, setHasFailed] = useState(false);
     const prevUrlRef = useRef<string | null>(null);
 
     useEffect(() => {
@@ -28,8 +29,11 @@ export function PDFPreviewInner({ cv, isTyping }: { cv: CVState; isTyping: boole
                 const url = URL.createObjectURL(blob);
                 prevUrlRef.current = url;
                 setDisplayUrl(url);
+                setHasFailed(false);
             } catch (err) {
                 console.error("PDF preview error:", err);
+                retryFailedFontLoads();
+                if (!cancelled) setHasFailed(true);
             } finally {
                 if (!cancelled) setBuiltCv(cv);
             }
@@ -59,7 +63,12 @@ export function PDFPreviewInner({ cv, isTyping }: { cv: CVState; isTyping: boole
             </div>
 
             {/* Iframe — src only updates when a new blob is FULLY ready, so no flash */}
-            {displayUrl && (
+            {/* A failed render must not leave the previous PDF on screen as if it were current */}
+            {hasFailed ? (
+                <div role="alert" className="h-full flex items-center justify-center p-6 text-center font-medium text-zinc-700 dark:text-zinc-300">
+                    Could not generate the PDF preview. Check your connection, then edit your CV to try again.
+                </div>
+            ) : displayUrl && (
                 <iframe
                     src={displayUrl}
                     className="w-full h-full border-none"

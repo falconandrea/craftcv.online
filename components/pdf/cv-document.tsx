@@ -52,6 +52,16 @@ Font.register({
   ],
 });
 
+/**
+ * react-pdf caches a font's load promise even when it rejects, which would make
+ * every later render fail until a page reload. Call after a failed render.
+ */
+export function retryFailedFontLoads() {
+  for (const source of Font.getRegisteredFonts()[CV_FONT_FAMILY].sources) {
+    if (!source.data) source.loadResultPromise = null;
+  }
+}
+
 const styles = StyleSheet.create({
   page: {
     padding: 30,
