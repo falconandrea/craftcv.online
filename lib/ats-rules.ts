@@ -159,8 +159,8 @@ const MONTH_ALT = `(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|${I
 const DATE_BOUND = String.raw`(?:(${MONTH_ALT})\.?\s+)?(\d{4})`;
 /** Separator between the two bounds of a range: dash, "to" or "until". */
 const DANGLING_SEP = String.raw`\s*(?:[–—-]{1,2}|\bto\b|\buntil\b)\s*`;
-/** Italian "a", "ad" and "al" also separate a range. */
-const RANGE_SEP = String.raw`(?:${DANGLING_SEP}|\s+(?:a|ad|al)\s+)`;
+/** Italian "a", "ad" and "al" also separate a range, on the same line. */
+const RANGE_SEP = String.raw`(?:${DANGLING_SEP}|[ \t]+(?:a|ad|al)[ \t]+)`;
 /** A start bound whose end is missing at end of line: "2020 –", "Jan 2020 to". */
 const DANGLING_RANGE_RE = new RegExp(`${DATE_BOUND}${DANGLING_SEP}$`, "i");
 /**
@@ -173,7 +173,9 @@ const ITALIAN_DANGLING_RANGE_RE = new RegExp(String.raw`\bdal\s+${DATE_BOUND}\s+
 function extractDates(text: string): string[] {
   const patterns = [
     /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t)?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b/gi,
-    new RegExp(String.raw`${ITALIAN_MONTHS}\.?\s+\d{4}\b`, "gi"),
+    // "set" and "ago" are English words: they count as months only before a separator
+    /\b(?:genn?(?:aio)?|magg?(?:io)?|giu(?:gno)?|lug(?:lio)?|agosto|sett(?:embre)?|ott(?:obre)?|dic(?:embre)?)\.?\s+\d{4}\b/gi,
+    /\b(?:set|ago)\.?\s+\d{4}(?=[ \t]*(?:[–—-]|(?:a|ad|al)\b))/gi,
     /\b\d{1,2}\/\d{4}\b/g,
     /\b\d{4}\b/g,
   ];
@@ -219,6 +221,19 @@ export function parseDateRanges(text: string, now = new Date()): MonthRange[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const [full, startMonthTok, startYearTok, presentTok, endMonthTok, endYearTok] = m;
+
+    // "2018 a 2021 award winner" is English. Without "dal", two months or an
+    // Italian open end, an "a" between two years does not make a range.
+    if (
+      /\d{4}[ \t]+(?:a|ad|al)[ \t]+/i.test(full) &&
+      !/\bda(?:l)?[ \t]+$/i.test(text.slice(0, m.index)) &&
+      !(startMonthTok && endMonthTok) &&
+      !/^(?:presente|attual|ad\s|oggi|in\s+corso)/i.test(presentTok ?? "")
+    ) {
+      // Resume right after the start year so a range that follows is not lost
+      re.lastIndex = m.index + full.indexOf(startYearTok) + startYearTok.length;
+      continue;
+    }
 
     const startYear = Number(startYearTok);
     if (startYear < minYear || startYear > maxYear) continue;
@@ -341,10 +356,11 @@ const IT_IRREGULAR = words(`
 `);
 
 /** Italian forms spelled like an English word that must not count in an English CV. */
-const ENGLISH_LOOKALIKES = new Set([
-  "animate", "certificate", "curate", "elaborate", "formate", "ideate", "quadruplicate",
-  "triplicate", "unite",
-]);
+const ENGLISH_LOOKALIKES = new Set(words(`
+  animate applicate certificate configurate convertite curate definite determinate elaborate
+  filtrate formate fuse ideate indagate individuate interpretate ordinate portate porto
+  quadruplicate recuperate superate terminate testate triplicate unite
+`));
 
 const participles = (stem: string) => ["o", "a", "i", "e"].map((end) => stem + end);
 
@@ -706,9 +722,9 @@ const METRIC_UNITS = [
 ].join("|");
 
 const IT_METRIC_UNITS = [
-  "utenti", "clienti", "applicazioni", "app", "sviluppatori", "ingegneri", "persone",
+  "utenti", "clienti", "applicazioni", "sviluppatori", "ingegneri", "persone",
   "dipendenti", "collaboratori", "colleghi", "membri", "studenti", "progetti", "anni",
-  "mesi", "settimane", "giorni", "ore", "richieste", "transazioni", "ordini", "eventi",
+  "mesi", "settimane", "giorni", "richieste", "transazioni", "ordini", "eventi",
   "funzionalità", "rilasci", "paesi", "mercati", "negozi", "siti", "prodotti", "servizi",
   "microservizi",
 ].join("|");
@@ -728,6 +744,8 @@ const METRIC_PATTERNS: RegExp[] = [
   /\b(?:team|gruppo|squadra)\s+di\s+\d+/i,
   new RegExp(String.raw`\b\d+(?:[.,]\d+)?\s+(?:\p{L}+\s+){0,2}(?:${IT_METRIC_UNITS})(?!\p{L})`, "iu"),
   /\b(?:raddoppiat|triplicat|quadruplicat|dimezzat)[oaie]\b/i,
+  // "ore" is also English ("2 iron ore mines"), so it needs an Italian context.
+  /\b\d+(?:[.,]\d+)?\s+ore(?=\s+(?:di|a|al|alla|in|per|ogni|settimanali|mensili|annue|lavorative|uomo|risparmiate)\b|\s*[.,;)]|\s*$)/i,
 ];
 
 export function checkMetrics(text: string): DeterministicCheck {
