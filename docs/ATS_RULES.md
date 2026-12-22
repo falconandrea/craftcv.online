@@ -12,7 +12,7 @@ Applicant Tracking Systems parse CVs as raw text. Any visual complexity can caus
 - Columns
 - Icons
 - Images
-- Custom fonts
+- Fonts that are not embedded with a Unicode mapping
 - Background colors
 
 ---
@@ -23,6 +23,9 @@ Applicant Tracking Systems parse CVs as raw text. Any visual complexity can caus
 - Consistent date formats
 - Simple bullet points
 - Left-aligned text
+- One embedded font: Liberation Sans Regular and Bold, served from
+  `public/fonts/`. It covers Latin (including Extended and Romanian), Cyrillic
+  and Greek. CJK characters are not covered and come out blank.
 
 ---
 

@@ -25,7 +25,7 @@ These rules **must never be violated**, as they directly impact ATS parsing:
 - Text-only PDF (no images, icons, charts)
 - No tables
 - No multi-column grids
-- Standard fonts only (Helvetica → Arial → sans-serif)
+- Embedded Liberation Sans (metric-compatible with Helvetica/Arial) in the PDF
 - Clear section headings
 - Bullet points using simple hyphens
 - Clickable text links (mailto / https)

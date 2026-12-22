@@ -14,7 +14,7 @@ import React from "react";
  * - Left-aligned text
  *
  * PDF Requirements (from ROADMAP.md Phase 5 & Phase 10):
- * - Standard fonts: Helvetica (primary), Arial (fallback)
+ * - Font: Liberation Sans, embedded with a Unicode mapping
  * - Automatic page breaks
  * - Section grouping
  * - Multi-page support
@@ -35,24 +35,27 @@ import {
 import type { CVState } from "@/state/types";
 import { displayUrl, absoluteUrl } from "@/lib/url";
 
-// Register standard fonts
+// Liberation Sans is metric-compatible with Helvetica/Arial and covers Latin,
+// Cyrillic and Greek (no CJK). The family name must not be "Helvetica": that
+// one is built in and limited to WinAnsi.
+const CV_FONT_FAMILY = "Liberation Sans";
+
+// The browser fetches the files same-origin; Node (tests) reads them from disk.
+const fontSrc = (file: string) =>
+  typeof window === "undefined" ? `${process.cwd()}/public/fonts/${file}` : `/fonts/${file}`;
+
 Font.register({
-  family: "Helvetica",
+  family: CV_FONT_FAMILY,
   fonts: [
-    {
-      src: "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@0.0.4/dist/Roboto-Regular.ttf",
-    },
-    {
-      src: "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@0.0.4/dist/Roboto-Bold.ttf",
-      fontWeight: "bold",
-    },
+    { src: fontSrc("LiberationSans-Regular.ttf") },
+    { src: fontSrc("LiberationSans-Bold.ttf"), fontWeight: "bold" },
   ],
 });
 
 const styles = StyleSheet.create({
   page: {
     padding: 30,
-    fontFamily: "Helvetica",
+    fontFamily: CV_FONT_FAMILY,
     fontSize: 9.5,
     lineHeight: 1.3,
     color: "#000000",
