@@ -239,6 +239,8 @@ export default function EditorPage() {
               <div className="flex items-center rounded-md border border-zinc-700/50 bg-[#050508] p-0.5">
                 <button
                   onClick={() => setActiveMode("editor")}
+                  aria-label="Editor"
+                  aria-pressed={activeMode === "editor"}
                   className={cn(
                     "flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-mono transition-all",
                     activeMode === "editor"
@@ -251,6 +253,8 @@ export default function EditorPage() {
                 </button>
                 <button
                   onClick={() => setActiveMode("preview")}
+                  aria-label="Preview"
+                  aria-pressed={activeMode === "preview"}
                   className={cn(
                     "flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-mono transition-all",
                     activeMode === "preview"
@@ -268,6 +272,7 @@ export default function EditorPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleExportJSON}
+                aria-label="Save JSON"
                 className="gap-1.5 border-zinc-700/50 bg-transparent text-zinc-400 hover:text-[#00f0ff] hover:border-[#00f0ff]/30 hover:bg-[#00f0ff]/5 font-mono text-xs"
               >
                 <FileDown className="w-3.5 h-3.5" />
@@ -280,6 +285,7 @@ export default function EditorPage() {
                   <Button
                     variant="outline"
                     size="sm"
+                    aria-label="Import"
                     className="gap-1.5 border-zinc-700/50 bg-transparent text-zinc-400 hover:text-[#b8ff00] hover:border-[#b8ff00]/30 hover:bg-[#b8ff00]/5 font-mono text-xs"
                   >
                     <FileUp className="w-3.5 h-3.5" />
@@ -338,6 +344,7 @@ export default function EditorPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setAiSheetOpen(true)}
+                aria-label="AI Coach"
                 disabled={!isAiEnabled}
                 title={!isAiEnabled ? "Fill personal info first" : undefined}
                 className={cn(

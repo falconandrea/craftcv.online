@@ -57,18 +57,18 @@ export default function Home() {
               className="flex flex-col sm:flex-row items-start sm:items-center gap-6"
               style={{ animation: 'fade-in-up 0.6s ease-out 0.3s forwards', opacity: 0 }}
             >
-              <Link href="/dashboard">
-                <Button size="lg" className="h-14 px-8 text-lg bg-[#00f0ff] text-black hover:bg-[#00f0ff]/80 font-bold border border-[#00f0ff] retro-border-glow group">
+              <Button asChild size="lg" className="h-14 px-8 text-lg bg-[#00f0ff] text-black hover:bg-[#00f0ff]/80 font-bold border border-[#00f0ff] retro-border-glow group">
+                <Link href="/dashboard">
                   <span className="mr-2">▶</span>
                   Build my CV
                   <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
               <a
                 href="https://github.com/falconandrea/craftcv.online"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-zinc-500 hover:text-[#00f0ff] transition-colors font-mono text-sm flex items-center gap-2"
+                className="text-zinc-400 hover:text-[#00f0ff] transition-colors font-mono text-sm flex items-center gap-2"
               >
                 <span className="text-[#ff00aa]">&gt;</span> View source on GitHub
               </a>
@@ -93,7 +93,7 @@ export default function Home() {
                 >
                   <stat.icon className="w-6 h-6 mx-auto mb-2 text-[#00f0ff] opacity-70 group-hover:opacity-100 transition-opacity" />
                   <div className="text-2xl font-bold text-white mb-1">{stat.value}</div>
-                  <div className="text-xs font-mono text-zinc-500 uppercase tracking-wider">{stat.label}</div>
+                  <div className="text-xs font-mono text-zinc-400 uppercase tracking-wider">{stat.label}</div>
                 </div>
               ))}
             </div>
@@ -136,7 +136,7 @@ export default function Home() {
                   <div className="w-3 h-3 rounded-full bg-red-500/50" />
                   <div className="w-3 h-3 rounded-full bg-yellow-500/50" />
                   <div className="w-3 h-3 rounded-full bg-green-500/50" />
-                  <span className="ml-2 text-zinc-500 text-xs">AI Optimize · review example</span>
+                  <span className="ml-2 text-zinc-400 text-xs">AI Optimize · review example</span>
                 </div>
                 <div className="pt-8 space-y-6">
                   <p className="text-zinc-400 text-xs">Illustrative AI Optimize checks, not a live analysis.</p>
@@ -255,13 +255,13 @@ export default function Home() {
                 <a href="https://github.com/falconandrea/craftcv.online/blob/main/docs/ATS_RULES.md" className="text-[#00f0ff] underline underline-offset-4">ATS rules and scoring</a>
                 <Link href="/ats-score" className="text-[#00f0ff] underline underline-offset-4">Check my CV</Link>
               </div>
-              <Link href="/dashboard">
-                <Button size="lg" className="h-14 px-10 text-lg bg-[#00f0ff] text-black hover:bg-[#00f0ff]/80 font-bold border border-[#00f0ff] retro-border-glow group">
+              <Button asChild size="lg" className="h-14 px-10 text-lg bg-[#00f0ff] text-black hover:bg-[#00f0ff]/80 font-bold border border-[#00f0ff] retro-border-glow group">
+                <Link href="/dashboard">
                   <Terminal className="mr-2 w-5 h-5" />
                   Build my CV
                   <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </div>
         </section>

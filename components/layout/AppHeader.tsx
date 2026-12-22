@@ -75,11 +75,11 @@ export function AppHeader({ showStartBuilding = false, navLinks }: AppHeaderProp
         {/* CTA Button */}
         <div className="hidden md:block">
           {showStartBuilding ? (
-            <Link href="/dashboard">
-              <Button className="bg-[#00f0ff] text-black hover:bg-[#00f0ff]/80 font-semibold">
+            <Button asChild className="bg-[#00f0ff] text-black hover:bg-[#00f0ff]/80 font-semibold">
+              <Link href="/dashboard">
                 Build my CV
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           ) : (
             <div />
           )}
@@ -90,6 +90,8 @@ export function AppHeader({ showStartBuilding = false, navLinks }: AppHeaderProp
           <button 
             className="md:hidden p-2 -mr-2 text-zinc-400 hover:text-[#00f0ff]"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Menu"
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>

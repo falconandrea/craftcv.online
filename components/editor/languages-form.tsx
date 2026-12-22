@@ -149,6 +149,7 @@ export function LanguagesForm() {
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => handleRemoveLanguage(index)}
+                                                    aria-label={`Remove language ${index + 1}`}
                                                     className="text-red-500 hover:text-red-700 hover:bg-red-50 mt-6"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
