@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { EditorContent } from "@/components/editor/editor-content";
+import { EditorTopNav } from "@/components/editor/EditorTopNav";
 import { PdfImportDialog } from "@/components/editor/pdf-import-dialog";
 import { SettingsDialog } from "@/components/editor/settings-dialog";
 import { AiOptimizePanel, INITIAL_AI_MESSAGE } from "@/components/ai/AiOptimizePanel";
@@ -188,6 +189,8 @@ export default function EditorPage() {
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
+    // The tabs stay reachable while scrolled: open the new section from its start.
+    window.scrollTo({ top: 0 });
   };
 
   return (
@@ -229,7 +232,7 @@ export default function EditorPage() {
         className="hidden"
       />
 
-      {/* ── Sticky sub-header: IDE toggle + action buttons ── */}
+      {/* ── Sticky sub-header: IDE toggle + action buttons, then section tabs ── */}
       <div className="sticky top-0 z-20 border-b border-zinc-800/60 bg-[#0a0a12]/90 backdrop-blur-md">
         <div className="container mx-auto px-4">
           <div className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -369,6 +372,13 @@ export default function EditorPage() {
             </div>
           </div>
         </div>
+        {activeMode === "editor" && (
+          <div className="border-t border-zinc-800/40">
+            <div className="max-w-3xl mx-auto px-4 py-1.5">
+              <EditorTopNav activeTab={activeTab} onTabChange={handleTabChange} />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Main Content Area (narrower centered pane) ── */}
@@ -378,10 +388,7 @@ export default function EditorPage() {
             <div className="bg-[#0a0a12]/80 border border-zinc-800/50 rounded-lg">
               {activeMode === "editor" ? (
                 <div className="p-6 pt-0">
-                  <EditorContent
-                    activeTab={activeTab}
-                    onTabChange={handleTabChange}
-                  />
+                  <EditorContent activeTab={activeTab} />
                 </div>
               ) : (
                 <div className="bg-zinc-100 rounded-lg">
