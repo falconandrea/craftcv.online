@@ -26,7 +26,7 @@ Verify: `npx vitest run lib/structured-data.test.ts`. Criteria: AC2.
 
 ## T3 — Footer author link
 
-Status: open
+Status: done
 
 - Add the "Built by Andrea Falcon" link per spec, keeping existing footer links and working on mobile widths.
 
