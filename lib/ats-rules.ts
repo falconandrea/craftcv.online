@@ -337,12 +337,23 @@ const IT_ARE = words(`
   scalare selezionare semplificare sperimentare standardizzare strutturare superare
   supervisionare supportare sviluppare tagliare testare trasformare triplicare validare
   valutare velocizzare
+  abilitare accorciare acquistare addestrare agevolare allocare architettare archiviare
+  assegnare assemblare capitanare coltivare commercializzare compilare consegnare
+  consigliare consultare determinare diagnosticare dimostrare effettuare esternalizzare
+  filtrare finalizzare finanziare formulare guadagnare impostare incoraggiare indagare
+  individuare ingegnerizzare iniziare instaurare interpretare intervistare inventare
+  lavorare minimizzare misurare modificare operare orchestrare ordinare originare
+  personalizzare plasmare qualificare raccomandare registrare reingegnerizzare rilanciare
+  rimpiazzare riconciliare riparare ripristinare schedulare segnalare sintetizzare
+  sistematizzare stanziare stimolare terminare trainare unificare utilizzare verificare
+  visualizzare
 `);
 
 /** Regular -ire verbs: participle in -ito/a/i/e, first person in -isco. */
 const IT_IRE = words(`
   acquisire contribuire costruire definire distribuire fornire garantire gestire inserire
   istituire ridefinire snellire stabilire trasferire unire
+  chiarire concepire diminuire istruire riferire sostituire
 `);
 
 /** Irregular verbs as "participle stem:first person". */
@@ -353,6 +364,10 @@ const IT_IRREGULAR = words(`
   redatt:redigo ricevut:ricevo ridott:riduco rifatt:rifaccio risolt:risolvo riscritt:riscrivo
   rivist:rivedo scelt:scelgo scritt:scrivo seguit:seguo svolt:svolgo tenut:tengo
   tradott:traduco vendut:vendo vint:vinco
+  cresciut:cresco compost:compongo conclus:concludo convertit:converto corrett:correggo
+  eseguit:eseguo espans:espando estratt:estraggo fus:fondo predispost:predispongo
+  prevenut:prevengo previst:prevedo protett:proteggo raccolt:raccolgo riassunt:riassumo
+  rispost:rispondo scopert:scopro sostenut:sostengo
 `);
 
 /** Italian forms spelled like an English word that must not count in an English CV. */
@@ -379,13 +394,19 @@ const IT_ACTION_VERBS = new Set(
 );
 
 /** Forms that are also nouns: "Sviluppo di..." opens a nominal phrase. */
-const IT_HOMOGRAPHS = new Set([
-  "aumento", "avvio", "calcolo", "certificato", "collaudo", "condotta", "controllo",
-  "disegno", "documento", "formato", "incremento", "lancio", "prodotto", "progetto",
-  "raddoppio", "recupero", "rilascio", "rinnovo", "risparmio", "supporto", "sviluppo",
-  "taglio", "testo",
-]);
-const IT_OF_RE = /^(?:(?:di|del|dello|della|dei|degli|delle)$|dell['’])/i;
+const IT_HOMOGRAPHS = new Set(words(`
+  acquisto affronto archivio assegno aumento avvio calcolo certificati certificato collaudo
+  collego condotta condotte consiglio controllo coperta delegati delegato diretta dirette
+  disegno documento elaborati elaborato estratti estratto filtro fondo formato guadagno
+  incremento individuo inizio invio lancio lavoro modello negozio preparati preparato
+  prodotto progetto proposta proposte raccolta raccolte raddoppio recupero registro
+  rilascio rinnovo riparo ripristino risparmio risposta risposte ricevuta ricevute rivista
+  riviste scalo scelta scelte scritta scritte scritti seguiti seguito stimolo supporto
+  sviluppo svolta svolte taglio tenuta tenute testo utilizzo
+`));
+const IT_OF_RE = /^(?:(?:di|del|dello|della|dei|degli|delle)$|(?:d|dell)['’])/i;
+/** Adverbs that commonly sit between "ho" and the verb. */
+const IT_ADVERBS_AFTER_HO = new Set(["anche", "inoltre", "poi", "successivamente"]);
 
 /** Whether a bullet (without its marker) opens with an action verb. */
 function startsWithActionVerb(body: string): boolean {
@@ -393,11 +414,17 @@ function startsWithActionVerb(body: string): boolean {
   const clean = (token: string | undefined) => (token ?? "").toLowerCase().replace(/[^\p{L}]/gu, "");
 
   const afterHo = clean(tokens[0]) === "ho";
-  const verb = clean(tokens[afterHo ? 1 : 0]);
+  let index = 0;
+  if (afterHo) index = IT_ADVERBS_AFTER_HO.has(clean(tokens[1])) ? 2 : 1;
+  const verb = clean(tokens[index]);
 
   if (ACTION_VERBS.has(verb)) return !afterHo;
   if (!IT_ACTION_VERBS.has(verb)) return false;
-  return afterHo || !IT_HOMOGRAPHS.has(verb) || !IT_OF_RE.test(tokens[1] ?? "");
+  if (afterHo || !IT_HOMOGRAPHS.has(verb)) return true;
+
+  // "Sviluppo e manutenzione di..." is as nominal as "Sviluppo di..."
+  const coordinated = /^ed?$/i.test(tokens[1] ?? "");
+  return !IT_OF_RE.test(tokens[coordinated ? 3 : 1] ?? "");
 }
 
 // ── Individual Check Functions ─────────────────────────────────────────────
@@ -655,7 +682,8 @@ export function checkActionVerbs(text: string): DeterministicCheck {
 
   for (const bullet of bullets) {
     const body = stripBulletMarker(bullet);
-    if (!body) continue;
+    // A bullet opening with a number or symbol is not quoted back as a weak one
+    if (!/\p{L}/u.test(body.split(/\s+/)[0] ?? "")) continue;
 
     if (startsWithActionVerb(body)) {
       strongCount++;
@@ -786,26 +814,27 @@ const SECTION_GROUPS: Array<{ name: string; aliases: string[] }> = [
       "experience", "work experience", "professional experience", "employment",
       "employment history", "work history", "career history", "esperienza",
       "esperienze professionali", "esperienza lavorativa", "esperienze lavorative",
+      "esperienza professionale", "esperienze",
     ],
   },
   {
     name: "Education",
-    aliases: ["education", "education & training", "academic", "academic background", "training", "istruzione", "formazione", "istruzione e formazione"],
+    aliases: ["education", "education & training", "academic", "academic background", "training", "istruzione", "formazione", "istruzione e formazione", "formazione e istruzione"],
   },
   {
     name: "Skills",
     aliases: [
       "skills", "technical skills", "key skills", "core skills", "core competencies",
-      "competencies", "tech stack", "competenze", "competenze tecniche",
+      "competencies", "tech stack", "competenze", "competenze tecniche", "capacità e competenze",
     ],
   },
   {
     name: "Summary",
-    aliases: ["summary", "professional summary", "profile", "about", "about me", "objective", "profilo", "sommario"],
+    aliases: ["summary", "professional summary", "profile", "about", "about me", "objective", "profilo", "sommario", "profilo professionale"],
   },
   { name: "Projects", aliases: ["projects", "selected projects", "side projects", "progetti"] },
   { name: "Certifications", aliases: ["certifications", "certificates", "certification", "certificazioni"] },
-  { name: "Languages", aliases: ["languages", "lingue"] },
+  { name: "Languages", aliases: ["languages", "lingue", "competenze linguistiche"] },
   { name: "Publications", aliases: ["publications", "talks", "talks & publications", "pubblicazioni"] },
 ];
 
@@ -957,7 +986,7 @@ export function checkSkillsFormat(text: string): DeterministicCheck {
 
   // Skills header must start its own line; capture until the next section.
   const skillsSection = lower.match(
-    /(?:^|\n)[ \t]*(?:technical skills|key skills|core competencies|competenze tecniche|competenze|skills)[ \t]*:?[ \t]*\n?([\s\S]*?)(?:\n[ \t]*(?:experience|work experience|professional experience|employment|education|summary|projects|certifications|languages|publications|about|profile|interests|esperienz[ae]|istruzione|formazione|profilo|sommario|progetti|certificazioni|lingue|pubblicazioni|interessi)\b|$)/
+    /(?:^|\n)[ \t]*(?:technical skills|key skills|core competencies|competenze tecniche|capacità e competenze|competenze(?![ \t]+linguistiche)|skills)[ \t]*:?[ \t]*\n?([\s\S]*?)(?:\n[ \t]*(?:experience|work experience|professional experience|employment|education|summary|projects|certifications|languages|publications|about|profile|interests|esperienz[ae]|istruzione|formazione|profilo|sommario|progetti|certificazioni|lingue|pubblicazioni|interessi|capacità e competenze|competenze linguistiche)\b|$)/
   );
   if (!skillsSection) {
     return warning("A02", "ats_specific", "Skills Parsability",

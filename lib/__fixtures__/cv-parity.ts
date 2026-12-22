@@ -99,3 +99,56 @@ export function parityCV(cvLanguage: CVLanguage): CVState {
     certifications: [{ title: "AWS Solutions Architect", issuer: "Amazon", year: "2021" }],
   };
 }
+
+/**
+ * A second pair, as plain extracted text: other verbs, adverbs after "ho", and
+ * headings an Italian CV from another tool would use.
+ */
+const EXTRACTED_HEADER = `Anna Bianchi
+Torino, Italy • anna.bianchi@gmail.com • +39 347 765 4321
+linkedin.com/in/annabianchi • github.com/annabianchi • annabianchi.it`;
+
+export const parityText: Record<CVLanguage, string> = {
+  en: `${EXTRACTED_HEADER}
+PROFESSIONAL SUMMARY
+Operations engineer with a background in logistics software.
+PROFESSIONAL EXPERIENCE
+Platform Lead May 2019 – August 2023
+Acme
+• Executed the warehouse migration for 30 clients without stopping daily operations
+• Delivered a reporting portal that 4000 users open to follow their shipments
+• Validated every release with automated checks, cutting production defects by 35%
+• Implemented event streams to replace nightly batches and saved 20 hours of work weekly
+Analyst July 2015 – April 2019
+Beta
+• Retrieved requirements from 12 people across sales, support and the finance office
+• Replaced three legacy tools with one internal service adopted by 5 teams
+• Migrated manual spreadsheets into scheduled jobs that process 2 million rows daily
+EDUCATION
+BSc Management Engineering 2015
+SKILLS
+SQL, Java, Kafka, Docker
+LANGUAGES
+Italian (Native), English (Fluent)`,
+  it: `${EXTRACTED_HEADER}
+PROFILO PROFESSIONALE
+Ingegnera delle operazioni con esperienza nel software per la logistica.
+ESPERIENZA PROFESSIONALE
+Responsabile piattaforma Maggio 2019 – Agosto 2023
+Acme
+• Eseguito la migrazione dei magazzini per 30 clienti senza fermare le attività quotidiane
+• Consegnato un portale di reportistica che 4000 utenti aprono per seguire le spedizioni
+• Ho inoltre verificato ogni rilascio con controlli automatici, riducendo i difetti del 35%
+• Utilizzato flussi di eventi al posto dei lotti notturni, risparmiando 20 ore a settimana
+Analista Luglio 2015 – Aprile 2019
+Beta
+• Raccolto i requisiti da 12 persone tra vendite, assistenza e ufficio amministrativo
+• Sostituito tre strumenti obsoleti con un servizio interno adottato da 5 gruppi
+• Convertito fogli di calcolo manuali in processi che trattano 2 milioni di righe
+FORMAZIONE E ISTRUZIONE
+Laurea in Ingegneria Gestionale 2015
+CAPACITÀ E COMPETENZE
+SQL, Java, Kafka, Docker
+COMPETENZE LINGUISTICHE
+Italiano (Madrelingua), Inglese (Fluente)`,
+};
