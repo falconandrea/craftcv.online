@@ -6,6 +6,7 @@ import "./globals.css";
 
 import { Toaster } from "@/components/ui/sonner";
 import { SITE_FORMULA, SITE_URL } from "@/lib/site";
+import { structuredData } from "@/lib/structured-data";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -57,41 +58,6 @@ export const metadata: Metadata = {
   },
 };
 
-// JSON-LD structured data: SoftwareApplication describes the app entity to
-// search engines. Note: a SoftwareApplication rich result additionally
-// requires aggregateRating/review; do not add fabricated ratings — add real
-// data only when it exists.
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "CraftCV",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-  url: SITE_URL,
-  description:
-    "Free, open-source CV builder with AI Optimize checks against existing career details, 16 deterministic ATS checks, keyword gap analysis, and PDF export. CV data is stored locally in the browser by default; AI and ATS features send selected content to external providers for processing.",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
-  featureList: [
-    "16 deterministic ATS lint checks",
-    "Keyword gap analysis against job descriptions",
-    "AI Optimize checks proposed edits against existing CV details",
-    "Structured contact-field PII masking for AI Optimize",
-    "PDF import with AI-assisted extraction",
-    "Real-time PDF preview",
-    "Browser-local editor storage with JSON export",
-    "JSON export/import for data portability",
-  ],
-  creator: {
-    "@type": "Person",
-    name: "Andrea Falcon",
-    url: "https://andreafalcon.dev",
-  },
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -124,7 +90,7 @@ export default function RootLayout({
         {/* JSON-LD structured data for rich snippets */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         {/* GTM noscript fallback */}
         {GTM_ID && (

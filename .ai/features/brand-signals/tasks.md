@@ -15,7 +15,7 @@ Verify: `npx vitest run lib/site.test.ts lib/markdown/drift.test.ts`. Criteria: 
 
 ## T2 — JSON-LD author profiles and source repository
 
-Status: open
+Status: done
 Depends on: T1 (same file, `app/layout.tsx`)
 
 - Move the JSON-LD into a `lib/` module and add the Person `sameAs` and the `SoftwareSourceCode` node, preserving existing fields.
