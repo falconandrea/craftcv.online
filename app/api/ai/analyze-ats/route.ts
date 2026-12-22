@@ -9,6 +9,7 @@ import { evaluationFromCompletion, type AiEvaluation } from "@/lib/ats-ai-respon
 import { MAX_PDF_BYTES, MAX_JD_CHARS, MAX_UPLOAD_BODY_BYTES } from "@/lib/ats-constants";
 import { BodyTooLargeError, isDeclaredBodyTooLarge, readFormDataLimited } from "@/lib/upload-limit";
 import { ANALYZE_ATS_SYSTEM_PROMPT } from "@/lib/ai/prompts/analyze-ats";
+import { noReasoningParams } from "@/lib/ai/reasoning";
 import { safeErrorMetadata } from "@/lib/ai/providers/types";
 
 export const maxDuration = 60; // Increase max duration for Vercel if needed
@@ -19,6 +20,9 @@ const MAX_TEXT_CHARS = 15000;
 /** Two LLM calls per request, so the quota is deliberately tight. */
 const RATE_LIMIT_MAX = 10;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+
+/** Reasoning answers took up to 17 s when measured (2026-12). */
+const AI_ATTEMPT_TIMEOUT_MS = 40_000;
 
 // ---------------------------------------------------------------------------
 // System prompt lives in lib/ai/prompts/analyze-ats.ts (audited 2026-10).
@@ -167,26 +171,37 @@ export async function POST(req: NextRequest) {
     // degrades instead of returning an error.
     let evaluation: AiEvaluation | null = null;
     if (baseURL && apiKey && model) {
-      try {
-        const client = new OpenAI({ apiKey, baseURL });
-        const completion = await client.chat.completions.create({
-          model,
-          max_tokens: 2000,
-          temperature: 0.2, // low temperature for strict, analytical response
-          messages: [
-            { role: "system", content: ANALYZE_ATS_SYSTEM_PROMPT },
-            { role: "user", content: userPrompt }
-          ],
-        });
+      // The second attempt replaces the SDK's own retries, so the total wait stays bounded.
+      const client = new OpenAI({ apiKey, baseURL, maxRetries: 0, timeout: AI_ATTEMPT_TIMEOUT_MS });
+      // Reasoning gives slightly better advice here but can use up the whole
+      // budget, so an unusable answer gets one more attempt without it.
+      for (const attemptParams of [{}, noReasoningParams(baseURL, model)]) {
+        try {
+          const completion = await client.chat.completions.create({
+            model,
+            max_tokens: 8000, // reasoning tokens count against this budget
+            temperature: 0.2, // low temperature for strict, analytical response
+            ...attemptParams,
+            messages: [
+              { role: "system", content: ANALYZE_ATS_SYSTEM_PROMPT },
+              { role: "user", content: userPrompt }
+            ],
+          });
 
-        const rawContent = completion.choices[0]?.message?.content ?? "{}";
-        evaluation = evaluationFromCompletion(rawContent);
-        if (!evaluation) {
+          const choice = completion.choices[0];
+          const rawContent = choice?.message?.content ?? "{}";
+          evaluation = evaluationFromCompletion(rawContent);
+          if (evaluation) break;
           // Content-free on purpose: the raw completion can echo the CV.
-          console.error("[ATS Score] AI response did not contain a usable score:", { contentChars: rawContent.length });
+          console.error("[ATS Score] AI response did not contain a usable score:", {
+            contentChars: rawContent.length,
+            finishReason: choice?.finish_reason ?? null,
+            completionTokens: completion.usage?.completion_tokens ?? null,
+            reasoningTokens: completion.usage?.completion_tokens_details?.reasoning_tokens ?? null,
+          });
+        } catch (err) {
+          console.error("[ATS Score] AI evaluation failed (non-fatal):", safeErrorMetadata(err));
         }
-      } catch (err) {
-        console.error("[ATS Score] AI evaluation failed (non-fatal):", safeErrorMetadata(err));
       }
     } else {
       console.warn("[ATS Score] AI provider not configured — serving deterministic report only.");

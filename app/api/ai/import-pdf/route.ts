@@ -5,6 +5,7 @@ import { PDFParse } from "pdf-parse";
 import { incrementCounter } from "@/lib/stats";
 import { IMPORT_PDF_SYSTEM_PROMPT } from "@/lib/ai/prompts/import-pdf";
 import { parseJsonObject } from "@/lib/ai/parse-model-response";
+import { noReasoningParams } from "@/lib/ai/reasoning";
 import { safeErrorMetadata } from "@/lib/ai/providers/types";
 import { hasImportedContent, sanitizeImportedCV } from "@/lib/cv/sanitize-imported-cv";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
@@ -132,6 +133,7 @@ export async function POST(req: NextRequest) {
       model,
       max_tokens: 4000,
       temperature: 0.1, // Low temp for deterministic extraction
+      ...noReasoningParams(baseURL, model),
       messages: [
         { role: "system", content: IMPORT_PDF_SYSTEM_PROMPT },
         {

@@ -21,7 +21,7 @@ export type PromptSurface = "optimize" | "import-pdf" | "analyze-ats" | "jd-extr
 export const SURFACE_TOKEN_BUDGETS: Record<PromptSurface, number> = {
   optimize: 4000,
   "import-pdf": 4000,
-  "analyze-ats": 2000,
+  "analyze-ats": 8000,
   "jd-extract": 2000,
 };
 

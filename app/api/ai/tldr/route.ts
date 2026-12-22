@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { TLDR_SYSTEM_PROMPT } from "@/lib/ai/prompts/tldr";
 import { evaluateTldr } from "@/lib/ai/tldr-validation";
+import { noReasoningParams } from "@/lib/ai/reasoning";
 import { safeErrorMetadata } from "@/lib/ai/providers/types";
 
 export const maxDuration = 60;
@@ -48,10 +49,6 @@ export async function POST(req: NextRequest) {
 
   try {
     const client = new OpenAI({ baseURL, apiKey, timeout: 45000, maxRetries: 0 });
-    // OpenRouter model metadata (2026-10-12): this model defaults to high
-    // reasoning but permits disabling it. A short TL;DR needs no thinking budget.
-    const disableReasoning = new URL(baseURL).hostname === "openrouter.ai"
-      && model === "deepseek/deepseek-v4.1-flash";
     const completion = await client.chat.completions.create({
       model,
       messages: [
@@ -60,7 +57,7 @@ export async function POST(req: NextRequest) {
       ],
       temperature: 0.2,
       max_tokens: TLDR_MAX_OUTPUT_TOKENS,
-      ...(disableReasoning ? { reasoning: { enabled: false } } : {}),
+      ...noReasoningParams(baseURL, model),
     });
     const choice = completion.choices[0];
     const evaluation = evaluateTldr(choice?.message?.content ?? null, choice?.finish_reason ?? null);
