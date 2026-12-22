@@ -432,7 +432,8 @@ function startsWithActionVerb(body: string): boolean {
 // ── U1. Contacts — Email ───────────────────────────────────────────────────
 
 export function checkEmail(text: string): DeterministicCheck {
-  const emailRegex = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
+  // The lookbehind tries each token once: without it a long run with no "@" is quadratic
+  const emailRegex = /(?<![^\s@])[^\s@]+@[^\s@]+\.[^\s@]+/g;
   const matches = text.match(emailRegex);
 
   if (!matches || matches.length === 0) {
@@ -558,7 +559,8 @@ export function checkWebsite(text: string): DeterministicCheck {
   }
 
   // Plain domains like "mariorossi.dev" — only match with common web TLDs
-  const domainRegex = /\b[a-zA-Z0-9][a-zA-Z0-9-]+\.([a-zA-Z]{2,6})\b(?!\/)/g;
+  // A DNS label has at most 63 characters; the bound also keeps the scan linear
+  const domainRegex = /\b[a-zA-Z0-9][a-zA-Z0-9-]{1,62}\.([a-zA-Z]{2,6})\b(?!\/)/g;
   let domainMatch: RegExpExecArray | null;
   const personalDomains: string[] = [];
 
