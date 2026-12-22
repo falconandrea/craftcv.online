@@ -1,10 +1,10 @@
 # 📊 Progress Logic
 
-> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PR #20 (December 11 review fixes), merged to `main` on 2026-12-11 and verified in production on 2026-12-11/12.
+> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PR #24 (ATS AI answers no longer cut off by default reasoning), merged to `main` on 2026-12-22, production not verified. Last release verified in production: PR #20 (2026-12-11/12).
 > **Last Update**: 2026-12-22
 
 ## Current Context
-- **Phase**: [Brand signals](../features/brand-signals/spec.md) implemented on `feat/brand-signals`, pending review. [PDF font, Italian ATS rules, a11y polish](../features/pdf-font-italian-ats-a11y/spec.md) is merged to `main` (PRs #21, #23, #24, 2026-12-22). New ideas stay research notes until the user selects them.
+- **Phase**: [Brand signals](../features/brand-signals/spec.md) implemented on `feat/brand-signals`, pending review. [PDF font, Italian ATS rules, a11y polish](../features/pdf-font-italian-ats-a11y/spec.md) is merged to `main` (PRs #21, #22, 2026-12-22). New ideas stay research notes until the user selects them.
 - **Branch**: `feat/brand-signals`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)

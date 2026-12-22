@@ -1,6 +1,6 @@
 # Online Positioning Plan (portfolio project)
 
-> **Status**: approved direction, not started. Created 2026-12-08 from a plan drafted in a web chat, corrected against the repository and Search Console data.
+> **Status**: approved direction, Phase 1 started. Created 2026-12-08 from a plan drafted in a web chat, corrected against the repository and Search Console data.
 > **Supersedes**: the launch sections of `.ai/context/LAUNCH_STRATEGY.md` (tracking setup and the first Reddit posts are already done).
 
 ## Goal
@@ -22,7 +22,7 @@ Site totals for the window: 18 clicks, 1,284 impressions.
 - The "login" queries come from people looking for a namesake with accounts: disambiguation is the first problem.
 - No non-brand query reaches the site yet.
 
-Already in place: `SoftwareApplication` JSON-LD with `creator` (`app/layout.tsx`), `app/sitemap.ts` with real per-route dates, static `public/robots.txt`, GSC domain property, dynamic OG image, GA4.
+Already in place: `SoftwareApplication` JSON-LD with `creator` (`lib/structured-data.ts`), `app/sitemap.ts` with real per-route dates, static `public/robots.txt`, GSC domain property, dynamic OG image, GA4.
 
 ## Success criteria (by 2027-03)
 
