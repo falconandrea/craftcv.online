@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useRef } from "react";
 import { pdf } from "@react-pdf/renderer";
-import { CVDocument, retryFailedFontLoads } from "@/components/pdf/cv-document";
+import { CVDocument } from "@/components/pdf/cv-document";
+import { retryFailedFontLoads } from "@/components/pdf/cv-font";
 import type { CVState } from "@/state/types";
 
 export function PDFPreviewInner({ cv, isTyping }: { cv: CVState; isTyping: boolean }) {

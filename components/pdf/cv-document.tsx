@@ -26,7 +26,6 @@ import {
   Page,
   Text,
   View,
-  Font,
   StyleSheet,
   Link,
   Svg,
@@ -34,33 +33,7 @@ import {
 } from "@react-pdf/renderer";
 import type { CVState } from "@/state/types";
 import { displayUrl, absoluteUrl } from "@/lib/url";
-
-// Liberation Sans is metric-compatible with Helvetica/Arial and covers Latin,
-// Cyrillic and Greek (no CJK). The family name must not be "Helvetica": that
-// one is built in and limited to WinAnsi.
-const CV_FONT_FAMILY = "Liberation Sans";
-
-// The browser fetches the files same-origin; Node (tests) reads them from disk.
-const fontSrc = (file: string) =>
-  typeof window === "undefined" ? `${process.cwd()}/public/fonts/${file}` : `/fonts/${file}`;
-
-Font.register({
-  family: CV_FONT_FAMILY,
-  fonts: [
-    { src: fontSrc("LiberationSans-Regular.ttf") },
-    { src: fontSrc("LiberationSans-Bold.ttf"), fontWeight: "bold" },
-  ],
-});
-
-/**
- * react-pdf caches a font's load promise even when it rejects, which would make
- * every later render fail until a page reload. Call after a failed render.
- */
-export function retryFailedFontLoads() {
-  for (const source of Font.getRegisteredFonts()[CV_FONT_FAMILY].sources) {
-    if (!source.data) source.loadResultPromise = null;
-  }
-}
+import { CV_FONT_FAMILY } from "./cv-font";
 
 const styles = StyleSheet.create({
   page: {

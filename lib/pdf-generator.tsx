@@ -8,7 +8,8 @@
  */
 
 import { pdf } from "@react-pdf/renderer";
-import { CVDocument, retryFailedFontLoads } from "@/components/pdf/cv-document";
+import { CVDocument } from "@/components/pdf/cv-document";
+import { retryFailedFontLoads } from "@/components/pdf/cv-font";
 import type { CVState } from "@/state/types";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 
