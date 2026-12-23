@@ -49,6 +49,16 @@ export function Footer() {
           <p className="text-[10px] font-mono text-zinc-400 uppercase tracking-[0.2em]">
             built_with_nextjs_and_ai // open_source_software
           </p>
+          <p className="mt-3 text-[10px] font-mono text-zinc-400 uppercase tracking-[0.2em]">
+            <a
+              href="https://andreafalcon.dev"
+              target="_blank"
+              rel="author noopener"
+              className="hover:text-[#00f0ff] transition-colors"
+            >
+              Built by Andrea Falcon
+            </a>
+          </p>
         </div>
       </div>
     </footer>

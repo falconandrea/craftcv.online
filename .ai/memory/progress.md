@@ -1,14 +1,15 @@
 # 📊 Progress Logic
 
-> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PR #20 (December 11 review fixes), merged to `main` on 2026-12-11 and verified in production on 2026-12-11/12.
+> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PR #24 (ATS AI answers no longer cut off by default reasoning), merged to `main` on 2026-12-22, production not verified. Last release verified in production: PR #20 (2026-12-11/12).
 > **Last Update**: 2026-12-22
 
 ## Current Context
-- **Phase**: [PDF font, Italian ATS rules, a11y polish](../features/pdf-font-italian-ats-a11y/spec.md) implemented on `feat/pdf-font-italian-ats-a11y`, pending review. New ideas stay research notes until the user selects them.
-- **Branch**: `develop`. Since PR #20 it carries only docs/test commits (agent workflow docs). Fetch before comparing with `origin/main`.
+- **Phase**: [Brand signals](../features/brand-signals/spec.md) implemented on `feat/brand-signals`, pending review. [PDF font, Italian ATS rules, a11y polish](../features/pdf-font-italian-ats-a11y/spec.md) is merged to `main` (PRs #21, #22, 2026-12-22). New ideas stay research notes until the user selects them.
+- **Branch**: `feat/brand-signals`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
-- **PDF font / a11y branch** (2026-12-22): `npm run build` passes unmodified; browser checks ran on a build with the Google UI font stubbed. Not verified: the Docker image, the preview in a browser with a PDF viewer, screen readers, real devices and production. Greys using `text-white/30-40` in ATS results remain.
+- **Brand signals** (2026-12-22): `npm run check` passes (827 tests). `npm run build` fails in the sandbox because Google Fonts is blocked; served output and footer (Chrome, 1280/375/320 px) were checked on a copy with the fonts stubbed. Not verified: unmodified build, Docker image, Rich Results / Schema Markup validators, real devices and production.
+- **PDF font / a11y** (2026-12-22): `npm run build` passes unmodified; browser checks ran on a build with the Google UI font stubbed. Not verified: the Docker image, the preview in a browser with a PDF viewer, screen readers, real devices and production. Greys using `text-white/30-40` in ATS results remain.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.
   - The 5-scenario grounding E2E and the ATS hardening E2E are pending.
@@ -42,7 +43,7 @@
 3. Visually check a real AI Coach reply with Markdown.
 
 ## Product Backlog (ideas, not scheduled)
-- **Online positioning plan** (user-approved direction, 2026-12-08, not started): brand disambiguation, README showcase, case study, ATS content pages, distribution. Plan and GSC baseline: [plan.md](../features/online-positioning/plan.md).
+- **Online positioning plan** (user-approved direction, 2026-12-08; Phase 1 started): brand disambiguation, README showcase, case study, ATS content pages, distribution. Plan and GSC baseline: [plan.md](../features/online-positioning/plan.md).
 - **Stats dashboard** (user-approved idea, 2026-12-08, deferred):
   - Internal `/admin/stats` page protected by a token from `.env`, reading `data/stats.json`. Use: monitor AI token cost and grounding blocks without SSH.
   - Public counters (e.g. "CVs created" on the landing) only once the numbers are high enough to work as social proof (hundreds or more).

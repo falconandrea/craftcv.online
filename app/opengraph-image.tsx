@@ -1,11 +1,12 @@
 import { ImageResponse } from "next/og";
+import { SITE_FORMULA } from "@/lib/site";
 
 // The OG card is identical for every request, so prerender it at build time.
 // Without this the root layout's `force-dynamic` would propagate here and make
 // Next render the PNG (and load the satori WASM) on every crawler hit.
 export const dynamic = "force-static";
 
-export const alt = "CraftCV — AI CV Builder with Rule-Based ATS Checks";
+export const alt = SITE_FORMULA;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
