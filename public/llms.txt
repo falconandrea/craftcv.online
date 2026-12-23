@@ -21,7 +21,6 @@ CV builder with AI Optimize and 16 rule-based ATS checks. Free, open source, no 
 - **AI Diff View**: Review proposed edits, flags and protected-date changes. All flagged proposals route APPLY through this modal; metrics flagged as new require confirmation before applying.
 - **Keyword Gap**: AI extracts job keywords; code matches them against CV text.
 - **Analytics**: GTM-configured measurement, including GA4 and Clarity; consent settings are managed in deployment.
-- **Privacy policy**: https://craftcv.online/privacy
 - **Local Import/Export**: Save and load CV data as JSON files.
 
 ## Project Structure
@@ -33,3 +32,9 @@ The project follows a standard Next.js App Router organization:
 
 ## Data Structure
 The CV is managed as a unified JSON object following a standardized schema for Personal Info, Experience, Education, Skills, and Projects.
+
+## Links
+- [Home](https://craftcv.online/): What CraftCV does and how it works
+- [ATS CV Check](https://craftcv.online/ats-score): Check a PDF CV against the 16 rules
+- [Privacy Policy](https://craftcv.online/privacy): What stays in the browser and what is sent to AI providers
+- [Source code](https://github.com/falconandrea/craftcv.online): Public GitHub repository
