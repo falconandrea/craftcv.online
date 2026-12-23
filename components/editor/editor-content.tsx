@@ -11,7 +11,6 @@ import { ProjectsForm } from "@/components/editor/projects-form";
 import { EducationForm } from "@/components/editor/education-form";
 import { LanguagesForm } from "@/components/editor/languages-form";
 import { CustomSectionForm } from "@/components/editor/custom-section-form";
-import { EditorTopNav } from "@/components/editor/EditorTopNav";
 import { useCVStore } from "@/state/store";
 import { markEditorStarted } from "@/lib/analytics";
 import { RotateCcw } from "lucide-react";
@@ -29,7 +28,6 @@ import {
 
 interface EditorContentProps {
   activeTab: string;
-  onTabChange: (tab: string) => void;
 }
 
 /** Cyber-styled section heading with descriptive subtitle */
@@ -89,17 +87,14 @@ const TAB_DESCRIPTIONS: Record<string, { title: string; description: string }> =
   },
 };
 
-export function EditorContent({ activeTab, onTabChange }: EditorContentProps) {
+export function EditorContent({ activeTab }: EditorContentProps) {
   const { resetCV } = useCVStore();
 
   return (
     <div className="flex flex-col gap-4 pb-6">
-      {/* Sticky nav: tabs + reset button */}
-      <div className="sticky top-0 z-10 -mx-6 px-6 py-3 bg-[#0a0a12]/95 backdrop-blur-sm border-b border-zinc-800/40 flex flex-col gap-2">
-        <EditorTopNav activeTab={activeTab} onTabChange={onTabChange} className="flex-1" />
-
-        {/* Reset button */}
-        <div className="flex shrink-0 justify-end">
+      {/* Reset button */}
+      <div className="-mx-6 px-6 py-3 border-b border-zinc-800/40">
+        <div className="flex justify-end">
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
@@ -139,7 +134,7 @@ export function EditorContent({ activeTab, onTabChange }: EditorContentProps) {
       </div>
 
       {/* Form tabs — driven by activeTab from parent. forceMount keeps forms in DOM for instant switching */}
-      <Tabs value={activeTab} onValueChange={onTabChange} className="space-y-6">
+      <Tabs value={activeTab} className="space-y-6">
         <TabsContent value="personal" forceMount className="space-y-6 data-[state=inactive]:hidden">
           <SectionHeader {...TAB_DESCRIPTIONS.personal} />
           <PersonalInfoForm />

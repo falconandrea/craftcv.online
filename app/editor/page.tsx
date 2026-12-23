@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { EditorContent } from "@/components/editor/editor-content";
+import { EditorTopNav } from "@/components/editor/EditorTopNav";
 import { PdfImportDialog } from "@/components/editor/pdf-import-dialog";
 import { SettingsDialog } from "@/components/editor/settings-dialog";
 import { AiOptimizePanel, INITIAL_AI_MESSAGE } from "@/components/ai/AiOptimizePanel";
@@ -188,6 +189,8 @@ export default function EditorPage() {
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
+    // The tabs stay reachable while scrolled: open the new section from its start.
+    window.scrollTo({ top: 0 });
   };
 
   return (
@@ -229,10 +232,10 @@ export default function EditorPage() {
         className="hidden"
       />
 
-      {/* ── Sticky sub-header: IDE toggle + action buttons ── */}
+      {/* ── Sticky sub-header: IDE toggle + action buttons, then section tabs ── */}
       <div className="sticky top-0 z-20 border-b border-zinc-800/60 bg-[#0a0a12]/90 backdrop-blur-md">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between gap-2 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 py-2">
             {/* Left: IDE Mode Toggle + Import */}
             <div className="flex items-center gap-3">
               {/* IDE Mode Toggle */}
@@ -276,7 +279,7 @@ export default function EditorPage() {
                 className="gap-1.5 border-zinc-700/50 bg-transparent text-zinc-400 hover:text-[#00f0ff] hover:border-[#00f0ff]/30 hover:bg-[#00f0ff]/5 font-mono text-xs"
               >
                 <FileDown className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">SAVE_JSON</span>
+                <span className="hidden lg:inline">SAVE_JSON</span>
               </Button>
 
               {/* Import */}
@@ -289,7 +292,7 @@ export default function EditorPage() {
                     className="gap-1.5 border-zinc-700/50 bg-transparent text-zinc-400 hover:text-[#b8ff00] hover:border-[#b8ff00]/30 hover:bg-[#b8ff00]/5 font-mono text-xs"
                   >
                     <FileUp className="w-3.5 h-3.5" />
-                    <span className="hidden md:inline">IMPORT</span>
+                    <span className="hidden lg:inline">IMPORT</span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-52 p-1.5 bg-[#0a0a12] border-zinc-700/50" align="start">
@@ -327,7 +330,7 @@ export default function EditorPage() {
                 className="gap-1.5 border-zinc-700/50 bg-transparent text-zinc-400 hover:text-[#00f0ff] hover:border-[#00f0ff]/30 hover:bg-[#00f0ff]/5 font-mono text-xs"
               >
                 <Settings className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">SETTINGS</span>
+                <span className="hidden lg:inline">SETTINGS</span>
                 <span
                   aria-hidden="true"
                   className="rounded border border-zinc-700/60 px-1 py-0.5 text-[0.625rem] leading-none text-[#00f0ff]"
@@ -338,7 +341,7 @@ export default function EditorPage() {
             </div>
 
             {/* Right: AI + Download */}
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2">
               {/* AI Co-Pilot Button */}
               <Button
                 variant="outline"
@@ -369,6 +372,13 @@ export default function EditorPage() {
             </div>
           </div>
         </div>
+        {activeMode === "editor" && (
+          <div className="border-t border-zinc-800/40">
+            <div className="max-w-3xl mx-auto px-4 py-1.5">
+              <EditorTopNav activeTab={activeTab} onTabChange={handleTabChange} />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Main Content Area (narrower centered pane) ── */}
@@ -378,10 +388,7 @@ export default function EditorPage() {
             <div className="bg-[#0a0a12]/80 border border-zinc-800/50 rounded-lg">
               {activeMode === "editor" ? (
                 <div className="p-6 pt-0">
-                  <EditorContent
-                    activeTab={activeTab}
-                    onTabChange={handleTabChange}
-                  />
+                  <EditorContent activeTab={activeTab} />
                 </div>
               ) : (
                 <div className="bg-zinc-100 rounded-lg">
