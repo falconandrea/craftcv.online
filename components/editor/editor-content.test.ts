@@ -15,7 +15,6 @@ vi.mock("@/components/editor/projects-form", () => ({ ProjectsForm: () => null }
 vi.mock("@/components/editor/education-form", () => ({ EducationForm: () => null }));
 vi.mock("@/components/editor/languages-form", () => ({ LanguagesForm: () => null }));
 vi.mock("@/components/editor/custom-section-form", () => ({ CustomSectionForm: () => null }));
-vi.mock("@/components/editor/EditorTopNav", () => ({ EditorTopNav: () => null }));
 
 beforeEach(() => {
   useCVStore.getState().resetCV();
@@ -28,7 +27,7 @@ afterEach(() => {
 });
 
 function renderEditorContent() {
-  render(React.createElement(EditorContent, { activeTab: "personal", onTabChange: () => {} }));
+  render(React.createElement(EditorContent, { activeTab: "personal" }));
   fireEvent.click(screen.getByRole("button", { name: "RESET_ALL" }));
   fireEvent.click(screen.getByRole("button", { name: "EXECUTE_RESET" }));
 }
