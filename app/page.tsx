@@ -33,9 +33,10 @@ export default function Home() {
               <span>{/* // */} CV BUILDER — AI OPTIMIZE + ATS CHECKS</span>
             </div>
 
-            <h1 
+            {/* No fade-in on the heading and intro: text that starts at opacity 0 is
+                skipped as an LCP candidate, so the late cookie banner became the LCP. */}
+            <h1
               className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight mb-8 leading-[1.1]"
-              style={{ animation: 'fade-in-up 0.6s ease-out 0.1s forwards', opacity: 0 }}
             >
               <span className="text-zinc-100">A stronger CV.</span>
               <br />
@@ -48,7 +49,6 @@ export default function Home() {
             
             <p 
               className="text-lg md:text-xl text-zinc-400 mb-12 max-w-2xl font-mono text-sm leading-relaxed"
-              style={{ animation: 'fade-in-up 0.6s ease-out 0.2s forwards', opacity: 0 }}
             >
               Build and tailor your CV with AI Optimize, which checks proposed changes against your existing career details. Rule-based ATS checks and job keyword analysis help you spot concrete gaps.
             </p>
