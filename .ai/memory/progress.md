@@ -1,15 +1,15 @@
 # 📊 Progress Logic
 
-> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PR #24 (ATS AI answers no longer cut off by default reasoning), merged to `main` on 2026-12-22, production not verified. Last release verified in production: PR #20 (2026-12-11/12).
-> **Last Update**: 2026-12-22
+> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PR #27 (brand signals #25, editor toolbar on small screens #26), merged to `main` and deployed on 2026-12-23; served pages and editor layout checked in production, manual production checklist reported done by the user.
+> **Last Update**: 2026-12-23
 
 ## Current Context
-- **Phase**: [Brand signals](../features/brand-signals/spec.md) implemented on `feat/brand-signals`, pending review. [PDF font, Italian ATS rules, a11y polish](../features/pdf-font-italian-ats-a11y/spec.md) is merged to `main` (PRs #21, #22, 2026-12-22). New ideas stay research notes until the user selects them.
-- **Branch**: `feat/brand-signals`. Fetch before comparing with `origin/main`.
+- **Phase**: no feature in progress. [Brand signals](../features/brand-signals/spec.md) is released; the rest of Phase 1 is in the [positioning plan](../features/online-positioning/plan.md). New ideas stay research notes until the user selects them.
+- **Branch**: `perf/home-lcp`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
-- **Brand signals** (2026-12-22): `npm run check` passes (827 tests). `npm run build` fails in the sandbox because Google Fonts is blocked; served output and footer (Chrome, 1280/375/320 px) were checked on a copy with the fonts stubbed. Not verified: unmodified build, Docker image, Rich Results / Schema Markup validators, real devices and production.
-- **PDF font / a11y** (2026-12-22): `npm run build` passes unmodified; browser checks ran on a build with the Google UI font stubbed. Not verified: the Docker image, the preview in a browser with a PDF viewer, screen readers, real devices and production. Greys using `text-white/30-40` in ATS results remain.
+- **Home mobile LCP** (2026-12-23): 6.4 s on PageSpeed, performance 78; the measured element is the cookie banner text. Fix on `perf/home-lcp`, pending review: the heading and intro no longer fade in, so the heading becomes the LCP element. Rerun PageSpeed after release. Numbers in the [positioning plan](../features/online-positioning/plan.md).
+- **PDF font / a11y**: screen readers not verified. Greys using `text-white/30-40` in ATS results remain.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.
   - The 5-scenario grounding E2E and the ATS hardening E2E are pending.

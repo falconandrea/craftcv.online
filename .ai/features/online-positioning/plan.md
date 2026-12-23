@@ -35,18 +35,18 @@ Already in place: `SoftwareApplication` JSON-LD with `creator` (`lib/structured-
 
 Site (small, 1–2 evenings):
 - [x] Extend the existing JSON-LD: `sameAs` on the Person (GitHub, LinkedIn), link the repo (`SoftwareSourceCode` / `codeRepository` or `sameAs`).
-- [ ] Use one formula everywhere: "CraftCV — open-source CV builder" in title, OG, README, repo description and profiles.
+- [x] Use one formula everywhere: "CraftCV — open-source CV builder" in title, OG, README, repo description and profiles.
 - [x] Footer: "Built by Andrea Falcon" linking to the portfolio (today it links GitHub only).
-- [ ] Add the site to Bing Webmaster Tools (import from GSC).
-- [ ] Mobile Lighthouse/PageSpeed run; record Core Web Vitals here.
-- [ ] Validate with Rich Results Test and Schema Markup Validator.
+- [x] Add the site to Bing Webmaster Tools (import from GSC).
+- [x] Mobile Lighthouse/PageSpeed run (home, 2026-12-23, lab data; no field data yet): performance 78, accessibility 100, best practices 100, SEO 100. FCP 1.1 s, LCP 6.4 s, TBT 50 ms, CLS 0, Speed Index 1.6 s. LCP element: cookie banner text.
+- [x] Validate with Rich Results Test and Schema Markup Validator.
 - [ ] Decide on FAQPage for `/ats-score`: `progress.md` records "no FAQPage schema on purpose". Keep that unless there is a new reason; do not expect rich results either way.
 
 Repo:
 - [ ] README: one value sentence on top, a 15–20 s demo GIF, live link; drop "In Active Development".
 - [ ] "Why" section: AI inventing CV metrics, and how grounding prevents it.
 - [ ] Expand `docs/ARCHITECTURE.md` with a Mermaid diagram (browser editor, optional AI call, grounding checks, deterministic ATS rules) and the spec-driven, AI-assisted workflow with one real spec → implementation example.
-- [ ] Repo topics (`cv-builder`, `ats`, `resume`, `nextjs`, `open-source`), website field, social preview image.
+- [ ] Repo topics and website field are set (2026-12-23); social preview image to check.
 - [ ] Essential badges (license, CI, deploy), short `CONTRIBUTING.md`, 2–3 real `good first issue`s.
 - [ ] Tagged release with a changelog.
 
