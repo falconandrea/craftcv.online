@@ -21,15 +21,16 @@ Some work reached `main` without a pull request and is not listed. That includes
 
 - Importing over a non-empty draft asks for confirmation first ([#20](https://github.com/falconandrea/craftcv.online/pull/20)).
 - Dashboard cards work with the keyboard and show focus ([#20](https://github.com/falconandrea/craftcv.online/pull/20)).
+- The upload size limit is also enforced while the file is being received ([#20](https://github.com/falconandrea/craftcv.online/pull/20)).
 
 ## 2026-12-10
 
-- Oversized PDF uploads are rejected before the server buffers them ([#19](https://github.com/falconandrea/craftcv.online/pull/19)).
+- PDF uploads whose declared size is too large are rejected before the server buffers them ([#19](https://github.com/falconandrea/craftcv.online/pull/19)).
 
 ## 2026-12-08
 
 - AI Coach replies render basic Markdown ([#18](https://github.com/falconandrea/craftcv.online/pull/18)).
-- Rate limits and size caps on AI requests ([#17](https://github.com/falconandrea/craftcv.online/pull/17)).
+- Rate limiting, already on the ATS check, extends to AI Optimize and PDF import, and Optimize requests get size caps ([#17](https://github.com/falconandrea/craftcv.online/pull/17)).
 - An AI proposal made before you edited the CV now requires a diff review ([#17](https://github.com/falconandrea/craftcv.online/pull/17)).
 
 ## 2026-10-16
@@ -60,9 +61,13 @@ Some work reached `main` without a pull request and is not listed. That includes
 - The ATS check page explains the tool, and the rule-based report still works when the AI is unavailable ([#7](https://github.com/falconandrea/craftcv.online/pull/7)).
 - Corrected several ATS rules and made the keyword score match between the rules and the AI review ([#7](https://github.com/falconandrea/craftcv.online/pull/7)).
 
+## 2026-07-21
+
+- Pages can be requested as Markdown ([#4](https://github.com/falconandrea/craftcv.online/pull/4)).
+
 ## 2026-07-20
 
-- Pages can be requested as Markdown, and responses carry discovery links for AI agents ([#3](https://github.com/falconandrea/craftcv.online/pull/3), [#4](https://github.com/falconandrea/craftcv.online/pull/4)).
+- Responses carry discovery links for AI agents ([#3](https://github.com/falconandrea/craftcv.online/pull/3)).
 
 ## 2026-04-02
 
