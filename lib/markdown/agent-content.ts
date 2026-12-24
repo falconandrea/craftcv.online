@@ -53,7 +53,7 @@ These checks help surface inconsistencies; they do not verify your career histor
 
 Your editor data is saved in your browser. Export JSON or download a PDF. No account required.
 
-AI features and ATS analysis send content through the server to an external provider. AI Optimize masks structured name, email, phone and profile-link fields; free text and chat may still contain identifiers. PDF import and ATS analysis send extracted text without that masking.
+AI features, including the ATS AI review, send content through the server to an external provider. The ATS rule-based check uploads the PDF to the server but sends nothing to an AI provider. AI Optimize masks structured name, email, phone and profile-link fields; free text and chat may still contain identifiers. PDF import and the ATS AI review send extracted text without that masking.
 
 We use Google Analytics via GTM and Microsoft Clarity for analytics and session recording, with CookieYes for consent management.
 
@@ -73,7 +73,7 @@ description: Our commitment to your privacy and data security.
 
 # Privacy Policy
 
-Last Updated: October 7, 2026.
+Last Updated: December 25, 2026.
 
 ## Local CV storage
 
@@ -85,9 +85,9 @@ CraftCV uses a local-first editor: CV data is saved in your browser's localStora
 
 - AI Optimize: In the standard editor flow, structured name, email, phone and profile-link fields are masked in the browser before transmission. Identifiers in free-text CV fields or chat messages may still be sent.
 
-- PDF Import & ATS analysis: The PDF is uploaded to our server for text extraction. Import sends up to 15,000 characters of extracted text to the configured provider. ATS checks run on the full extracted text and filename; up to 15,000 characters may be sent for AI review when available. Neither flow masks that text, and neither sends the original PDF to the AI provider.
+- PDF Import & ATS analysis: The PDF is uploaded to our server for text extraction. Import sends up to 15,000 characters of extracted text to the configured provider. ATS checks run on the full extracted text and filename; up to 15,000 characters may be sent for AI review when you request it and it is available. Neither flow masks that text, and neither sends the original PDF to the AI provider. The ATS rule-based check uploads the PDF in the same way but sends nothing to an AI provider.
 
-- Job descriptions: When supplied for keyword analysis or ATS review, job-description text is sent to the configured provider without PII masking.
+- Job descriptions: When supplied for keyword analysis or ATS review, job-description text is sent to the configured provider without PII masking. The ATS rule-based check neither sends nor uses it.
 
 - Generate TL;DR: The selected entry's title, role, description and CV language are sent to the provider without PII masking. This flow does not use AI Optimize's patch-grounding checks.
 
@@ -134,19 +134,19 @@ description: Check your CV with 16 deterministic ATS lint rules. Add a job descr
 
 # Check how ATS-friendly your CV is
 
-Run 16 deterministic checks on structure, contact details, bullet quality and parsability. Add a job description to identify keyword gaps, with a separate AI review for additional feedback. No account required.
+Run 16 deterministic checks on structure, contact details, bullet quality and parsability. Add a job description to identify keyword gaps, with a separate AI review for additional feedback, or run the rule-based checks alone without AI. No account required.
 
 ## Rule-based checks and AI review
 
 16 deterministic checks run on the full extracted PDF text and filename. Contact details, bullet quality, structure and parsing issues contribute to a weighted lint score: pass earns full credit, warning half; optional GitHub/website checks never lower it. Findings can depend on the current date for open-ended roles.
 
-A separate best-effort AI evaluation gives feedback on extracted text. The lint and AI scores are not averaged. Rule-based results remain available when AI review is unavailable. This does not reproduce a proprietary ATS or predict hiring outcomes.
+A separate best-effort AI evaluation gives feedback on extracted text; you can also run the rule-based check on its own, without AI. The lint and AI scores are not averaged. Rule-based results remain available when AI review is unavailable. This does not reproduce a proprietary ATS or predict hiring outcomes.
 
-With a job description and AI keyword extraction available, a keyword gap report matches extracted terms against CV text using code. The must-have gap score is separate; absent terms are not proof of absent skills.
+With a job description and AI keyword extraction available, a keyword gap report matches extracted terms against CV text using code. The must-have gap score is separate; absent terms are not proof of absent skills. The rule-based check on its own does not use the job description.
 
 ## Processing
 
-Your PDF is uploaded to the server for text extraction. Up to 15,000 characters of unmasked CV text may be sent to the configured provider for AI review; supplied job descriptions are sent for extraction and review. The original PDF is not sent to the provider.
+Your PDF is uploaded to the server for text extraction, whichever check you choose. With the AI review, up to 15,000 characters of unmasked CV text may be sent to the configured provider, and supplied job descriptions are sent for extraction and review. The rule-based check sends nothing to an AI provider. The original PDF is not sent to the provider.
 
 - Check my CV: https://craftcv.online/ats-score
 - Build my CV: https://craftcv.online/dashboard

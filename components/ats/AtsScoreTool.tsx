@@ -114,9 +114,9 @@ export function AtsScoreTool() {
         <Info className="w-5 h-5 text-[#00ffd5] shrink-0 mt-0.5" />
         <p className="text-xs text-white/70 leading-relaxed">
           <strong className="text-[#00ffd5] block mb-1">Important Disclaimer &amp; Privacy</strong>
-          This tool combines 16 rule-based checks with a separate, best-effort AI review. It does not reproduce any proprietary ATS or predict a hiring decision. Rule-based results remain available if AI review is unavailable.
+          This tool combines 16 rule-based checks with a separate, best-effort AI review that you can skip. It does not reproduce any proprietary ATS or predict a hiring decision. Rule-based results remain available if AI review is unavailable.
           <span className="block mt-2">
-            <strong className="text-[#00ffd5]/80">Privacy Note:</strong> Your PDF is uploaded to our server for text extraction. Up to 15,000 characters of unmasked text may be sent to the configured AI provider for review. If you add a job description, it is also sent for keyword extraction and review.
+            <strong className="text-[#00ffd5]/80">Privacy Note:</strong> Your PDF is uploaded to our server for text extraction, whichever check you choose. With the AI review, up to 15,000 characters of unmasked text may be sent to the configured AI provider, and a job description, if you add one, is also sent for keyword extraction and review. The rule-based check sends nothing to an AI provider.
           </span>
         </p>
       </div>

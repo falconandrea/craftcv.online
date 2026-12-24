@@ -92,11 +92,11 @@ const QUESTIONS = [
   },
   {
     q: "What does adding a job description change?",
-    a: "When AI keyword extraction is available, it extracts terms from the posting and code checks for them in your CV text. The keyword gap score measures matched terms marked must-have by the extraction; it is not evidence that you have or lack a skill. Without must-have terms, this gap score is N/A. The AI review may also comment on keyword coverage.",
+    a: "When AI keyword extraction is available, it extracts terms from the posting and code checks for them in your CV text. The keyword gap score measures matched terms marked must-have by the extraction; it is not evidence that you have or lack a skill. Without must-have terms, this gap score is N/A. The AI review may also comment on keyword coverage. The rule-based check on its own does not use the job description.",
   },
   {
     q: "What happens to my PDF?",
-    a: "The server extracts text from your PDF. The rules check the full extracted text and filename; up to 15,000 characters of unmasked CV text may be sent to the configured AI provider for review. The original PDF is not sent to the provider. See the privacy policy for processing and retention details.",
+    a: "The server extracts text from your PDF. The rules check the full extracted text and filename. If you choose the AI review, up to 15,000 characters of unmasked CV text may be sent to the configured AI provider; the rule-based check sends nothing to it. The original PDF is not sent to the provider. See the privacy policy for processing and retention details.",
   },
   {
     q: "Does a high score mean I get the interview?",
@@ -113,7 +113,7 @@ export function AtsScoreContent() {
           How the ATS check works
         </h2>
         <p className="mb-4">
-          Start with reproducible checks on the text extracted from your PDF and its filename. A separate AI review adds feedback when available; it does not determine the rule-based lint score.
+          Start with reproducible checks on the text extracted from your PDF and its filename. A separate AI review adds feedback when you request it and it is available; it does not determine the rule-based lint score. You can also run the rule-based check on its own, without AI.
         </p>
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="border border-white/10 bg-white/[0.02] p-5">

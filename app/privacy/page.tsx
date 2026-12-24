@@ -39,7 +39,7 @@ export default function PrivacyPage() {
             PRIVACY_POLICY<span className="text-[#00f0ff]">.EXE</span>
           </h1>
           <p className="text-zinc-400 font-mono text-sm uppercase tracking-widest">
-            Last Updated: October 7, 2026 // Status: Active
+            Last Updated: December 25, 2026 // Status: Active
           </p>
         </div>
 
@@ -75,9 +75,9 @@ export default function PrivacyPage() {
                   <strong>AI Optimize:</strong> In the standard editor flow, structured name, email, phone and profile-link fields are masked in the browser before transmission. Identifiers in free-text CV fields or chat messages may still be sent.
                 </li>
                 <li>
-                  <strong>PDF Import & ATS analysis:</strong> The PDF is uploaded to our server for text extraction. Import sends up to 15,000 characters of extracted text to the configured provider. ATS checks run on the full extracted text and filename; up to 15,000 characters may be sent for AI review when available. Neither flow masks that text, and neither sends the original PDF to the AI provider.
+                  <strong>PDF Import & ATS analysis:</strong> The PDF is uploaded to our server for text extraction. Import sends up to 15,000 characters of extracted text to the configured provider. ATS checks run on the full extracted text and filename; up to 15,000 characters may be sent for AI review when you request it and it is available. Neither flow masks that text, and neither sends the original PDF to the AI provider. The ATS rule-based check uploads the PDF in the same way but sends nothing to an AI provider.
                 </li>
-                <li><strong>Job descriptions:</strong> When supplied for keyword analysis or ATS review, job-description text is sent to the configured provider without PII masking.</li>
+                <li><strong>Job descriptions:</strong> When supplied for keyword analysis or ATS review, job-description text is sent to the configured provider without PII masking. The ATS rule-based check neither sends nor uses it.</li>
                 <li><strong>Generate TL;DR:</strong> The selected entry&apos;s title, role, description and CV language are sent to the provider without PII masking. This flow does not use AI Optimize&apos;s patch-grounding checks.</li>
                 <li><strong>Storage and retention:</strong> The application does not save uploaded PDFs or AI request content to a central CV database. Aggregate usage and token counters are saved server-side. Connection identifiers and request timestamps are held in memory for rate limiting. Error logs can include provider errors or response excerpts; their retention depends on deployment logging. External AI and analytics services handle data under their own policies; we do not promise zero retention by those services.</li>
               </ul>

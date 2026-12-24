@@ -17,7 +17,7 @@ export const structuredData = {
       operatingSystem: "Web",
       url: SITE_URL,
       description:
-        "Free, open-source CV builder with AI Optimize checks against existing career details, 16 deterministic ATS checks, keyword gap analysis, and PDF export. CV data is stored locally in the browser by default; AI and ATS features send selected content to external providers for processing.",
+        "Free, open-source CV builder with AI Optimize checks against existing career details, 16 deterministic ATS checks, keyword gap analysis, and PDF export. CV data is stored locally in the browser by default; AI features, including the ATS AI review, send selected content to external providers for processing; the ATS rule-based check can run without them.",
       offers: {
         "@type": "Offer",
         price: "0",

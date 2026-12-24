@@ -27,7 +27,7 @@ Verify: `npx vitest run components/ats lib/analytics.test.ts`; `npm run typechec
 
 ## T3 — Public copy
 
-Status: open
+Status: done
 Depends on: T2 (same file, `AtsScoreTool.tsx`; wording must match the labels)
 
 - Apply "Copy changes" from the spec, keeping each page and its Markdown representation aligned and the drift invariants intact.
