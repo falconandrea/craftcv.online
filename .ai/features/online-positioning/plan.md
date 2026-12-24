@@ -43,12 +43,12 @@ Site (small, 1–2 evenings):
 - [ ] Decide on FAQPage for `/ats-score`: `progress.md` records "no FAQPage schema on purpose". Keep that unless there is a new reason; do not expect rich results either way.
 
 Repo:
-- [ ] README: one value sentence on top, a 15–20 s demo GIF, live link; drop "In Active Development".
-- [ ] "Why" section: AI inventing CV metrics, and how grounding prevents it.
-- [ ] Expand `docs/ARCHITECTURE.md` with a Mermaid diagram (browser editor, optional AI call, grounding checks, deterministic ATS rules) and the spec-driven, AI-assisted workflow with one real spec → implementation example.
+- [ ] README: one value sentence on top, a 15–20 s demo GIF, live link; drop "In Active Development". Demo GIF open.
+- [x] "Why" section: AI inventing CV metrics, and how grounding prevents it.
+- [x] Expand `docs/ARCHITECTURE.md` with a Mermaid diagram (browser editor, optional AI call, grounding checks, deterministic ATS rules) and the spec-driven, AI-assisted workflow with one real spec → implementation example.
 - [ ] Repo topics and website field are set (2026-12-23); social preview image to check.
-- [ ] Essential badges (license, CI, deploy), short `CONTRIBUTING.md`, 2–3 real `good first issue`s.
-- [ ] Tagged release with a changelog.
+- [ ] Essential badges (license, CI, deploy), short `CONTRIBUTING.md`, 2–3 real `good first issue`s. License and build/deploy badges and `CONTRIBUTING.md` done; issues open.
+- [ ] Tagged release with a changelog. `CHANGELOG.md` done; tag and release open.
 
 ## Phase 2 — Case study and portfolio (outside this repo, ~1 week)
 

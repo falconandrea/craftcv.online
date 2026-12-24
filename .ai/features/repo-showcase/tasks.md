@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md).
 
 ## T1 — Architecture document
 
-Status: open
+Status: done
 
 - Rewrite `docs/ARCHITECTURE.md` per Behavior 4.
 
@@ -12,7 +12,7 @@ Verify: parse the Mermaid block; check that linked files exist. Criteria: AC2, A
 
 ## T2 — README, CONTRIBUTING and CHANGELOG
 
-Status: open
+Status: done
 Depends on: T1 (README links to it)
 
 - Apply Behavior 1–3, 5 and 6.
@@ -21,7 +21,7 @@ Verify: relative-link check; scripts exist in `package.json`; entries match the 
 
 ## T3 — Gate and plan
 
-Status: open
+Status: done
 Depends on: T1, T2
 
 - Run `npm run check`.
