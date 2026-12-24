@@ -1,10 +1,21 @@
 # CraftCV — open-source CV builder
 
+[![License: MIT](https://img.shields.io/github/license/falconandrea/craftcv.online)](LICENSE)
+[![Build and deploy](https://github.com/falconandrea/craftcv.online/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/falconandrea/craftcv.online/actions/workflows/deploy.yml)
+
 Build and tailor your CV for free, without an account: AI Optimize checks its suggestions against the career details you already entered, and 16 rule-based ATS checks show concrete gaps.
 
 **Live**: https://craftcv.online
 
 > **Privacy**: Local-first. Editor data is stored in your browser. AI features and ATS analysis send content through the server to an external provider; see the privacy details below.
+
+---
+
+## Why
+
+Ask a language model to improve a CV and it may add a percentage or a skill you never had. In AI Optimize, code checks the proposed changes against your CV before you see it. Existing experience dates and education and certification years are restored if the model changes them. Skills and terms that look new are flagged, as are new metrics, which you have to confirm before applying. Nothing changes until you apply it.
+
+These are heuristics. They miss things, they do not verify your career history, and they cover AI Optimize only. Read [the grounding code](./lib/ai/grounding/validate-patch.ts) or [how it fits together](./docs/ARCHITECTURE.md#grounding-checks).
 
 ---
 
@@ -42,7 +53,7 @@ Build and tailor your CV for free, without an account: AI Optimize checks its su
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22 (the version used by CI and Docker)
 - npm / yarn / pnpm
 
 ### Installation
@@ -144,6 +155,8 @@ docker compose up -d
 ## AI-assisted, spec-driven development
 
 Development uses explicit specifications, focused implementation, tests and review. AI assists with implementation; documented constraints and code-level validation help check its output.
+
+To contribute, read [CONTRIBUTING.md](./CONTRIBUTING.md). Releases are listed in the [changelog](./CHANGELOG.md).
 
 ## Privacy and processing
 
