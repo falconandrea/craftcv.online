@@ -73,7 +73,7 @@ flowchart TB
 
 The four AI routes under `app/api/ai/` are rate limited in process memory. All of them use the OpenAI-compatible provider set in `AI_PROVIDER_*`; AI Optimize can use Anthropic instead (see [AI_PROVIDERS.md](AI_PROVIDERS.md)). Prompts are listed in [AI_PROMPTS.md](AI_PROMPTS.md).
 
-- **`optimize`** sends a compact CV context and the chat to the model, parses the answer and validates any proposed patch.
+- **`optimize`** sends the chat and a compact CV summary, plus full entries when the request needs them, to the model, parses the answer and validates any proposed patch.
 - **`import-pdf`** extracts the text of an uploaded PDF, asks the model for structured data and drops malformed sections.
 - **`tldr`** summarizes one experience or project and rejects output that is empty or over the length limit.
 - **`analyze-ats`** runs the rules in [`lib/ats-rules.ts`](../lib/ats-rules.ts) on the PDF text and filename. With a job description it also asks the model for the posting's keywords, then matches them in code. The AI review is optional: if the provider is missing or fails, the route still returns the rule-based report. See [ATS_RULES.md](ATS_RULES.md).
@@ -86,20 +86,28 @@ Usage and token counters are written to `data/stats.json` ([`lib/stats.ts`](../l
 
 | Check | What happens |
 |---|---|
-| Existing experience dates, education years and certification years are changed | The original value is restored and reported |
+| An existing experience date or education year changes, in an entry that can be matched to the CV | The original value is restored and reported |
+| A certification year changes (compared by position) | The year at that position is restored and reported |
 | A non-empty summary, skills list, language list or custom section is blanked, or an experience or education location is removed | The blank value is discarded or the original restored |
 | Experience or education entries cannot be matched safely to the CV | That section is dropped from the patch and reported |
-| A skill, role, company or capitalized/technical term looks new | Flagged for review, stays in the patch |
-| A metric such as a percentage, multiplier, user count or duration looks new | Flagged; the user must tick a confirmation before applying |
+| A skill, or a role, company or capitalized/technical term in the places covered below, looks new | Flagged for review, stays in the patch |
+| A percentage, multiplier, user or request count, or duration has a number the CV did not have | Flagged; the user must tick a confirmation before applying |
 | A bullet gains a passive opener such as "Responsible for" | Style warning |
 
 If validation throws, the reply keeps the advice and offers no patch.
 
-The checks are heuristics and do not verify career history. Term detection covers skills, the summary and experience and project text; new certifications, languages, education text and the custom section are not scanned. Comparisons for terms and metrics go by position in the list, so text in an added experience or project entry may not be checked. Certification years are matched by position too.
+The checks are heuristics and do not verify career history. Known gaps:
+
+- Entries match on company and role, then on company alone (education: institution and degree, then institution). If the model renames the company or institution, the entry can count as new: its changed dates or year stay in the patch without a protection flag.
+- A date is protected only if the CV has one. With an empty end date (a current job), the model can add one without any flag.
+- Terms and metrics are compared by position in the list. An experience entry appended by the model is not checked at all (company, role, dates, text), and neither is an added project.
+- Project names and project roles are not scanned, nor are certifications, languages, education text or the custom section.
+- Metrics are compared by number alone, so reusing a number already in the CV is not flagged. Units the pattern does not know, as in "12 people" or "500 customers", are not flagged either.
+- Certification years are matched by position. If the model reorders certifications, a year can be put on the wrong one, and the report shows it as protected.
 
 ## How features are built
 
-Non-trivial features start as a written spec and task list in [`.ai/features/`](../.ai/features/). AI agents implement them under the rules in [`agents.md`](../agents.md); tests and review check the result.
+The current rule is that a non-trivial feature starts as a written spec and task list (not every past feature has one) in [`.ai/features/`](../.ai/features/). AI agents implement them under the rules in [`agents.md`](../agents.md); tests and review check the result.
 
 Grounding is one example:
 
@@ -107,4 +115,4 @@ Grounding is one example:
 2. Implementation: [`lib/ai/grounding/`](../lib/ai/grounding/), called from [`app/api/ai/optimize/route.ts`](../app/api/ai/optimize/route.ts).
 3. Tests: [unit tests](../lib/ai/grounding/__tests__/validate-patch.test.ts), [false-positive regressions](../lib/ai/grounding/__tests__/false-positive-regressions.test.ts) and [route tests](../app/api/ai/optimize/optimize-route.test.ts).
 
-The shipped behaviour differs from the PRD. The PRD says invented skills and tools are rejected from the patch; the code keeps them and flags them for the user. The spec records what was intended, and the code and tests are authoritative for what runs.
+The PRD's requirement FR-05 says that invented skills and tools are rejected from the patch. Its resolved question OQ-1 later settled on flagging them for the user, and that is what ships. The code and tests are authoritative for what runs.
