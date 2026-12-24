@@ -1,14 +1,14 @@
 # 📊 Progress Logic
 
-> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PR #27 (brand signals #25, editor toolbar on small screens #26), merged to `main` and deployed on 2026-12-23; served pages and editor layout checked in production, manual production checklist reported done by the user.
-> **Last Update**: 2026-12-23
+> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PRs #28/#29 (home mobile LCP), released on 2026-12-23. Before it, PR #27 (brand signals #25, editor toolbar on small screens #26) was deployed the same day; served pages and editor layout checked in production, manual production checklist reported done by the user.
+> **Last Update**: 2026-12-25
 
 ## Current Context
-- **Phase**: no feature in progress. [Brand signals](../features/brand-signals/spec.md) is released; the rest of Phase 1 is in the [positioning plan](../features/online-positioning/plan.md). New ideas stay research notes until the user selects them.
-- **Branch**: `perf/home-lcp`. Fetch before comparing with `origin/main`.
+- **Phase**: [ATS check without the AI provider](../features/ats-check-without-ai/spec.md) implemented, pending review. [Brand signals](../features/brand-signals/spec.md) is released; the rest of Phase 1 is in the [positioning plan](../features/online-positioning/plan.md). New ideas stay research notes until the user selects them.
+- **Branch**: `feat/ats-check-without-ai` (not pushed). Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
-- **Home mobile LCP** (2026-12-23): 6.4 s on PageSpeed, performance 78; the measured element is the cookie banner text. Fix on `perf/home-lcp`, pending review: the heading and intro no longer fade in, so the heading becomes the LCP element. Rerun PageSpeed after release. Numbers in the [positioning plan](../features/online-positioning/plan.md).
+- **Home mobile LCP** (2026-12-23): 6.4 s on PageSpeed, performance 78; the measured element is the cookie banner text. Fix released in PRs #28/#29 (2026-12-23): the heading and intro no longer fade in, so the heading becomes the LCP element. PageSpeed rerun still not done. Numbers in the [positioning plan](../features/online-positioning/plan.md).
 - **PDF font / a11y**: screen readers not verified. Greys using `text-white/30-40` in ATS results remain.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.
@@ -17,7 +17,7 @@
 - **TL;DR**: reasoning-token consumption on OpenRouter is unproven. Reasoning is disabled only for `deepseek/deepseek-v4.1-flash`.
 - **External config**: GTM events, consent, Traefik forwarded headers and Clarity masking were verified on 2026-12-10. Remaining: mark `pdf_export` and `ats_analysis_completed` as key events in GA4 (Admin → Key events).
 - **AI Coach Markdown**: visual check of a real reply in the chat is pending (shipped in PR #18).
-- **Review 2026-12-11 proposals** (not scheduled): "duplicate per application" and "ATS check without the AI provider". See [review](../../docs/review-2026-12-11.md#feature-da-valutare).
+- **Review 2026-12-11 proposals**: "duplicate per application" (not scheduled). "ATS check without the AI provider" is implemented on `feat/ats-check-without-ai`, pending review; `npm run build` and a browser visual check are not done. See [review](../../docs/review-2026-12-11.md#feature-da-valutare).
 
 ## Known Limits
 - **Grounding**: certification years use index matching, fully renamed entries cannot be associated, and verb recognition is heuristic.

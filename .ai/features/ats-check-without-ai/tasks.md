@@ -38,7 +38,7 @@ Verify: `npx vitest run lib/markdown lib/structured-data.test.ts lib/site.test.t
 
 ## T4 — Gate and progress
 
-Status: open
+Status: done
 Depends on: T1–T3
 
 - Run `npm run check` once and report the real result. Report `npm run build` as not run or failing for network reasons, and the browser visual check as not done unless performed.
