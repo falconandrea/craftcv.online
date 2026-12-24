@@ -70,7 +70,7 @@ export default function PrivacyPage() {
                 When you choose features that require server or AI processing:
               </p>
               <ul className="list-disc pl-5 mt-4 space-y-2">
-                <li>CV content is sent through our server to the configured external AI provider for processing. Provider handling depends on its own policies.</li>
+                <li>When a feature uses AI, CV content is sent through our server to the configured external AI provider for processing. Provider handling depends on its own policies.</li>
                 <li>
                   <strong>AI Optimize:</strong> In the standard editor flow, structured name, email, phone and profile-link fields are masked in the browser before transmission. Identifiers in free-text CV fields or chat messages may still be sent.
                 </li>

@@ -81,7 +81,7 @@ CraftCV uses a local-first editor: CV data is saved in your browser's localStora
 
 ## Server and AI processing
 
-- CV content is sent through our server to the configured external AI provider for processing. Provider handling depends on its own policies.
+- When a feature uses AI, CV content is sent through our server to the configured external AI provider for processing. Provider handling depends on its own policies.
 
 - AI Optimize: In the standard editor flow, structured name, email, phone and profile-link fields are masked in the browser before transmission. Identifiers in free-text CV fields or chat messages may still be sent.
 
