@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md).
 
 ## T1 — Rule-based mode in the API
 
-Status: open
+Status: done
 
 - Test first in the route test (let the helper send extra fields and observe the stats mock): AC1, AC2, AC3, including no provider configured in rule-based mode.
 - Add strict `mode` handling per spec, before PDF parsing; return the rule-based response before any keyword or evaluation step.
