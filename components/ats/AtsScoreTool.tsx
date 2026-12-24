@@ -7,6 +7,13 @@ import { ResultsDashboard, AtsScoreData } from "@/components/ats/ResultsDashboar
 import { toast } from "sonner";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 
+interface Submission {
+  file: File;
+  jobDescription: string;
+  rulesOnly: boolean;
+  isFollowUp: boolean;
+}
+
 /**
  * Interactive part of /ats-score. Split out of the page so the static SEO copy
  * in AtsScoreContent stays a server component and out of the client bundle.
@@ -14,16 +21,25 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 export function AtsScoreTool() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [results, setResults] = useState<AtsScoreData | null>(null);
+  const [showsFollowUp, setShowsFollowUp] = useState(false);
+  // Kept only in memory, so the AI review can be run later on the same input.
+  const [submission, setSubmission] = useState<Submission | null>(null);
 
-  const handleAnalyze = async (file: File, jobDescription: string) => {
+  const analyze = async (next: Submission) => {
+    const { file, jobDescription, rulesOnly, isFollowUp } = next;
+    // The rules do not read the job description, so it is not posted for them.
+    const sendsJobDescription = !rulesOnly && jobDescription.trim().length > 0;
     setIsAnalyzing(true);
-    setResults(null);
+    setSubmission(next);
 
     try {
       const formData = new FormData();
       formData.append("pdf", file);
-      if (jobDescription.trim()) {
+      if (sendsJobDescription) {
         formData.append("jobDescription", jobDescription);
+      }
+      if (rulesOnly) {
+        formData.append("mode", "rules");
       }
 
       const response = await fetch("/api/ai/analyze-ats", {
@@ -38,16 +54,23 @@ export function AtsScoreTool() {
       }
 
       const results = data as AtsScoreData;
+      // Read from the response: a server that ignores `mode` still runs the AI.
+      const aiSkipped = results.aiRequested === false;
       setResults(results);
+      setShowsFollowUp(isFollowUp);
       trackAnalyticsEvent({
         name: "ats_analysis_completed",
-        ai_status: results.aiUnavailable ? "unavailable" : "available",
-        job_description_used: jobDescription.trim().length > 0,
+        ai_status: aiSkipped ? "not_requested" : results.aiUnavailable ? "unavailable" : "available",
+        job_description_used: sendsJobDescription,
       });
 
       // The API degrades to the deterministic report when the model fails, so
       // don't announce a full report the dashboard is not showing.
-      if (results.aiUnavailable) {
+      if (aiSkipped) {
+        toast.success("Ready! Rule-based checks done. No AI provider was contacted.", {
+          className: "border-[#b8ff00] bg-black text-[#b8ff00]"
+        });
+      } else if (results.aiUnavailable) {
         toast.warning("Deterministic checks are ready — the AI review is unavailable.", {
           className: "border-yellow-500 bg-black text-yellow-500"
         });
@@ -68,10 +91,21 @@ export function AtsScoreTool() {
     }
   };
 
+  const handleRunAiReview = () => {
+    if (submission) {
+      analyze({ ...submission, rulesOnly: false, isFollowUp: true });
+    }
+  };
+
   const handleReset = () => {
     setResults(null);
+    setSubmission(null);
+    setShowsFollowUp(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const canRunAiReview =
+    results?.aiRequested === false || (showsFollowUp && results?.aiUnavailable === true);
 
   return (
     <>
@@ -91,10 +125,22 @@ export function AtsScoreTool() {
       <div className="w-full transition-all duration-500">
         {!results ? (
           <div className={`transition-all duration-500 ${isAnalyzing ? 'opacity-50 scale-[0.98] blur-sm pointer-events-none' : 'opacity-100'}`}>
-            <Dropzone onAnalyze={handleAnalyze} isLoading={isAnalyzing} />
+            <Dropzone
+              onAnalyze={(file, jobDescription, rulesOnly) =>
+                analyze({ file, jobDescription, rulesOnly, isFollowUp: false })
+              }
+              isLoading={isAnalyzing}
+            />
           </div>
         ) : (
-          <ResultsDashboard data={results} onReset={handleReset} />
+          <ResultsDashboard
+            data={results}
+            onReset={handleReset}
+            onRunAiReview={canRunAiReview ? handleRunAiReview : undefined}
+            hasJobDescription={Boolean(submission?.jobDescription.trim())}
+            jobDescriptionSent={submission?.isFollowUp}
+            isBusy={isAnalyzing}
+          />
         )}
 
         {/* Loading Overlay */}
@@ -109,7 +155,11 @@ export function AtsScoreTool() {
               </div>
             </div>
             <h2 className="text-xl font-mono font-bold tracking-widest text-white uppercase blink">Scanning Document</h2>
-            <p className="text-sm text-white/50 font-mono mt-2">Extracting text &amp; matching keywords...</p>
+            <p className="text-sm text-white/60 font-mono mt-2">
+              {submission?.rulesOnly
+                ? "Extracting text & running rule-based checks..."
+                : "Extracting text & matching keywords..."}
+            </p>
           </div>
         )}
       </div>

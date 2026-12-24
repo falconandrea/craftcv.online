@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MAX_PDF_BYTES, MAX_JD_CHARS } from "@/lib/ats-constants";
 
 interface DropzoneProps {
-  onAnalyze: (file: File, jobDescription: string) => void;
+  onAnalyze: (file: File, jobDescription: string, rulesOnly: boolean) => void;
   isLoading?: boolean;
 }
 
@@ -70,9 +70,9 @@ export function Dropzone({ onAnalyze, isLoading }: DropzoneProps) {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (rulesOnly: boolean) => {
     if (file) {
-      onAnalyze(file, jobDescription);
+      onAnalyze(file, jobDescription, rulesOnly);
     }
   };
 
@@ -163,14 +163,25 @@ export function Dropzone({ onAnalyze, isLoading }: DropzoneProps) {
         )}
       </div>
 
-      <div className="pt-4">
+      <div className="pt-4 space-y-3">
         <Button 
-          onClick={handleSubmit} 
+          onClick={() => handleSubmit(false)} 
           disabled={!file || isLoading}
-          className="w-full h-12 text-lg font-bold tracking-widest uppercase bg-[#ff00aa] text-white hover:bg-[#ff00aa]/90 transition-all rounded-sm glow-effect"
+          className="w-full h-auto min-h-12 py-3 whitespace-normal text-base sm:text-lg font-bold tracking-widest uppercase bg-[#ff00aa] text-white hover:bg-[#ff00aa]/90 transition-all rounded-sm glow-effect"
         >
-          {isLoading ? "Running ATS Diagnostics..." : "Analyze CV"}
+          {isLoading ? "Running ATS Diagnostics..." : "Analyze CV with AI review"}
         </Button>
+        <Button
+          onClick={() => handleSubmit(true)}
+          disabled={!file || isLoading}
+          variant="outline"
+          className="w-full h-auto min-h-10 py-2 whitespace-normal bg-transparent border-white/20 text-white/80 hover:text-white hover:bg-white/5 rounded-sm"
+        >
+          Rule-based check only (no AI)
+        </Button>
+        <p className="text-xs text-white/60 leading-relaxed text-center">
+          Both options upload your PDF to our server for text extraction. Only the AI review sends content to an AI provider.
+        </p>
       </div>
     </div>
   );

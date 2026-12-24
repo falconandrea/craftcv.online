@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, AlertTriangle, XCircle, RefreshCw, ChevronRight, Sparkles } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, RefreshCw, ChevronRight, Sparkles, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DeterministicCheck } from "@/lib/ats-rules";
 import type { FeedbackItem } from "@/lib/ats-ai-response";
@@ -13,6 +13,8 @@ import { GapReport as GapReportComponent } from "@/components/ats/GapReport";
  * so the UI must never assume those fields exist.
  */
 export interface AtsScoreData {
+  /** Present only on rule-based responses. */
+  aiRequested?: false;
   score?: number;
   componentScores?: {
     formatting?: number | null;
@@ -30,6 +32,12 @@ export interface AtsScoreData {
 interface ResultsDashboardProps {
   data: AtsScoreData;
   onReset: () => void;
+  /** Passed only when the AI review can be requested for the same file. */
+  onRunAiReview?: () => void;
+  hasJobDescription?: boolean;
+  /** True once the job description has been posted to the server. */
+  jobDescriptionSent?: boolean;
+  isBusy?: boolean;
 }
 
 function StatusIcon({ status }: { status: string }) {
@@ -73,8 +81,16 @@ function scoreColor(score: number): string {
   return SCORE_BANDS[scoreBand(score)].color;
 }
 
-export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
+export function ResultsDashboard({
+  data,
+  onReset,
+  onRunAiReview,
+  hasJobDescription,
+  jobDescriptionSent,
+  isBusy,
+}: ResultsDashboardProps) {
 
+  const rulesOnly = data.aiRequested === false;
   const aiScore = typeof data.score === "number" ? data.score : null;
   const hasAi = !data.aiUnavailable && aiScore !== null;
   const feedback = data.feedback ?? [];
@@ -94,6 +110,14 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
             {SCORE_BANDS[scoreBand(aiScore)].message}
           </p>
         </div>
+      ) : rulesOnly ? (
+        <div className="flex items-start gap-3 p-4 bg-white/5 border border-white/10 rounded-xl">
+          <Info className="w-5 h-5 text-[#00ffd5] shrink-0 mt-0.5" />
+          <p className="text-sm text-white/70 leading-relaxed">
+            <strong className="text-white block mb-1">AI review not requested</strong>
+            These results come from rule-based checks only. No AI provider was contacted for this report.
+          </p>
+        </div>
       ) : (
         <div className="flex items-start gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-xl">
           <AlertTriangle className="w-5 h-5 text-yellow-500 shrink-0 mt-0.5" />
@@ -106,7 +130,25 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
         </div>
       )}
 
-      {data.textTruncated && (
+      {onRunAiReview && (
+        <div className="p-4 bg-black/40 border border-white/10 rounded-xl space-y-3">
+          <p className="text-xs text-white/70 leading-relaxed">
+            Running the AI review uploads this PDF again. Up to 15,000 characters of unmasked
+            extracted text are sent to the configured AI provider.
+            {hasJobDescription && " Your job description is sent too, for keyword extraction and review."}
+            {hasJobDescription && !jobDescriptionSent && " It has been neither sent nor used so far."}
+          </p>
+          <Button
+            onClick={onRunAiReview}
+            disabled={isBusy}
+            className="w-full h-auto min-h-10 py-2 whitespace-normal bg-[#ff00aa] text-white hover:bg-[#ff00aa]/90 font-bold tracking-widest uppercase rounded-sm"
+          >
+            Run AI review on this file
+          </Button>
+        </div>
+      )}
+
+      {data.textTruncated && !rulesOnly && (
         <p className="text-xs font-mono text-white/50 border border-white/10 rounded px-3 py-2">
           <span className="text-[#00ffd5] font-semibold">NOTE:</span> This CV is long,
           so only the first part of the extracted text was sent to the AI. The
@@ -241,6 +283,7 @@ export function ResultsDashboard({ data, onReset }: ResultsDashboardProps) {
       <div className="flex flex-col sm:flex-row gap-4 pt-8 border-t border-white/10">
         <Button
           onClick={onReset}
+          disabled={isBusy}
           variant="outline"
           className="flex-1 h-12 bg-transparent border-white/20 text-white hover:text-white hover:bg-white/5"
         >

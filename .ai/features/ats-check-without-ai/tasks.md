@@ -15,7 +15,7 @@ Verify: `npx vitest run app/api/ai/analyze-ats/route.test.ts`; `npm run typechec
 
 ## T2 — Choose, report, follow up
 
-Status: open
+Status: done
 Depends on: T1
 
 - Test first at component level on `AtsScoreTool` with stubbed `fetch` (new seam file, same pattern as `components/editor/tldr-generator.test.ts`; stub `window.scrollTo`): AC4–AC9.
