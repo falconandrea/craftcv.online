@@ -89,6 +89,7 @@ describe("ATS check without the AI provider", () => {
     expect(posted().get("pdf")).toBe(cv);
     expect(posted().has("jobDescription")).toBe(false);
     expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+    expect(screen.getByText(/No AI provider was contacted for this report\./)).toBeTruthy();
     expect(button(FOLLOW_UP).disabled).toBe(false);
     const text = view.container.textContent;
     expect(text).toContain("uploads this PDF again");
@@ -136,8 +137,12 @@ describe("ATS check without the AI provider", () => {
     fireEvent.click(button(FOLLOW_UP));
 
     expect(screen.getByText(NOT_REQUESTED)).toBeTruthy();
-    expect(button(FOLLOW_UP).disabled).toBe(true);
+    expect(button(FOLLOW_UP).getAttribute("aria-disabled")).toBe("true");
     expect(button("Test Another PDF").disabled).toBe(true);
+    fireEvent.click(button(FOLLOW_UP));
+    fireEvent.click(button("Test Another PDF"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(NOT_REQUESTED)).toBeTruthy();
     expect(posted(1).has("mode")).toBe(false);
     expect(posted(1).get("pdf")).toBe(cv);
     expect(posted(1).get("jobDescription")).toBe(JOB);
@@ -162,10 +167,14 @@ describe("ATS check without the AI provider", () => {
   ])("keeps the report and the action when the follow-up %s", async (_case, failure) => {
     const view = await rulesReport();
     fetchMock.mockImplementationOnce(failure);
+    button(FOLLOW_UP).focus();
     fireEvent.click(button(FOLLOW_UP));
+    // A natively disabled button drops focus in browsers, which jsdom does not reproduce.
+    expect(button(FOLLOW_UP).disabled).toBe(false);
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
 
-    await waitFor(() => expect(button(FOLLOW_UP).disabled).toBe(false));
+    await waitFor(() => expect(button(FOLLOW_UP).getAttribute("aria-disabled")).toBe("false"));
+    expect(document.activeElement).toBe(button(FOLLOW_UP));
     expect(screen.getByText(NOT_REQUESTED)).toBeTruthy();
     expect(screen.getByText("Email address")).toBeTruthy();
     // The failed attempt did post it, so the panel must stop claiming otherwise.
@@ -180,7 +189,7 @@ describe("ATS check without the AI provider", () => {
 
     expect(screen.queryByText(NOT_REQUESTED)).toBeNull();
     expect(screen.getByText("Email address")).toBeTruthy();
-    expect(button(FOLLOW_UP).disabled).toBe(false);
+    expect(button(FOLLOW_UP).getAttribute("aria-disabled")).toBe("false");
   });
 
   it("offers no retry when a first AI analysis has no AI review", async () => {
@@ -203,7 +212,7 @@ describe("ATS check without the AI provider", () => {
     );
   });
 
-  it("returns to an empty form and drops the file and job description", async () => {
+  it("returns to an empty form", async () => {
     const view = await rulesReport();
     fireEvent.click(button("Test Another PDF"));
 

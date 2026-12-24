@@ -140,15 +140,16 @@ export function ResultsDashboard({
           </p>
           <Button
             onClick={onRunAiReview}
-            disabled={isBusy}
-            className="w-full h-auto min-h-10 py-2 whitespace-normal bg-[#ff00aa] text-white hover:bg-[#ff00aa]/90 font-bold tracking-widest uppercase rounded-sm"
+            // Not `disabled`: that would drop keyboard focus. The handler ignores repeats.
+            aria-disabled={isBusy}
+            className="w-full h-auto min-h-10 py-2 whitespace-normal bg-[#ff00aa] text-white hover:bg-[#ff00aa]/90 font-bold tracking-widest uppercase rounded-sm aria-disabled:pointer-events-none aria-disabled:opacity-50"
           >
             Run AI review on this file
           </Button>
         </div>
       )}
 
-      {data.textTruncated && !rulesOnly && (
+      {data.textTruncated && (
         <p className="text-xs font-mono text-white/50 border border-white/10 rounded px-3 py-2">
           <span className="text-[#00ffd5] font-semibold">NOTE:</span> This CV is long,
           so only the first part of the extracted text was sent to the AI. The

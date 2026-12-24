@@ -21,12 +21,11 @@ interface Submission {
 export function AtsScoreTool() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [results, setResults] = useState<AtsScoreData | null>(null);
-  const [showsFollowUp, setShowsFollowUp] = useState(false);
   // Kept only in memory, so the AI review can be run later on the same input.
   const [submission, setSubmission] = useState<Submission | null>(null);
 
   const analyze = async (next: Submission) => {
-    const { file, jobDescription, rulesOnly, isFollowUp } = next;
+    const { file, jobDescription, rulesOnly } = next;
     // The rules do not read the job description, so it is not posted for them.
     const sendsJobDescription = !rulesOnly && jobDescription.trim().length > 0;
     setIsAnalyzing(true);
@@ -57,7 +56,6 @@ export function AtsScoreTool() {
       // Read from the response: a server that ignores `mode` still runs the AI.
       const aiSkipped = results.aiRequested === false;
       setResults(results);
-      setShowsFollowUp(isFollowUp);
       trackAnalyticsEvent({
         name: "ats_analysis_completed",
         ai_status: aiSkipped ? "not_requested" : results.aiUnavailable ? "unavailable" : "available",
@@ -92,7 +90,7 @@ export function AtsScoreTool() {
   };
 
   const handleRunAiReview = () => {
-    if (submission) {
+    if (submission && !isAnalyzing) {
       analyze({ ...submission, rulesOnly: false, isFollowUp: true });
     }
   };
@@ -100,12 +98,11 @@ export function AtsScoreTool() {
   const handleReset = () => {
     setResults(null);
     setSubmission(null);
-    setShowsFollowUp(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const canRunAiReview =
-    results?.aiRequested === false || (showsFollowUp && results?.aiUnavailable === true);
+    results?.aiRequested === false || (submission?.isFollowUp === true && results?.aiUnavailable === true);
 
   return (
     <>
