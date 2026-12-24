@@ -123,7 +123,7 @@ from outside the document is today's date, used to close a range marked
   per-process — move to a shared store if the deployment ever scales out).
   Rule-based and full requests share this quota, checked before the body is read.
 - `mode` accepts only `rules`. Any other value, a file or a repeated field is a
-  400 with no provider call and no counter, so a typo never sends data to the AI.
+  400 with no provider call and no counter, so a mistyped value never sends data to the AI.
 - With `mode=rules` the PDF is uploaded and parsed as usual, but nothing is sent
   to the AI provider, even if `jobDescription` is posted. The response is only
   `{ aiRequested: false, deterministicChecks, lintScore }`; responses without

@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     const pdfFile = formData.get("pdf");
     const rawJobDescription = formData.get("jobDescription");
 
-    // Strict on purpose: a mistyped mode must not fall through to the AI provider.
+    // Strict on purpose: a mistyped mode value must not fall through to the AI provider.
     const modes = formData.getAll("mode");
     if (modes.length > 1 || (modes.length === 1 && modes[0] !== "rules")) {
       return NextResponse.json({ error: "Invalid analysis mode." }, { status: 400 });

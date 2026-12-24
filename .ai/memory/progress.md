@@ -5,7 +5,7 @@
 
 ## Current Context
 - **Phase**: [ATS check without the AI provider](../features/ats-check-without-ai/spec.md) implemented, pending review. [Brand signals](../features/brand-signals/spec.md) is released; the rest of Phase 1 is in the [positioning plan](../features/online-positioning/plan.md). New ideas stay research notes until the user selects them.
-- **Branch**: `feat/ats-check-without-ai` (not pushed). Fetch before comparing with `origin/main`.
+- **Branch**: `feat/ats-check-without-ai`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
 - **Home mobile LCP** (2026-12-23): 6.4 s on PageSpeed, performance 78; the measured element is the cookie banner text. Fix released in PRs #28/#29 (2026-12-23): the heading and intro no longer fade in, so the heading becomes the LCP element. PageSpeed rerun still not done. Numbers in the [positioning plan](../features/online-positioning/plan.md).
