@@ -466,54 +466,85 @@ function associateEntries<T extends object>(
     return [];
   });
 
-  // Phase 2: tentative per-item assignment with evidence tiers.
-  // tier 3 = date+index agreement, 2 = index only, 1 = unique identity match.
-  const ambiguousIdx = new Set<number>();
-  interface Tentative { cvIdx: number | null; tier: number }
-  const tentative: Tentative[] = patchItems.map((item, i): Tentative => {
-    const cands = candidatesFor[i];
-    if (cands.length === 0) return { cvIdx: null, tier: 0 };
-    if (cands.length === 1) return { cvIdx: cands[0].idx, tier: 1 };
-
-    const values = protectedValuesOf(item);
-    const valuesOf = (c: { item: T }): boolean =>
-      protectedValuesOf(c.item).every((v, k) => v === values[k]);
-    const byDate = cands.filter(valuesOf);
-    const byIndex = cands.filter((c) => c.idx === i);
-    const both = byDate.filter((c) => byIndex.some((x) => x.idx === c.idx));
-
-    if (both.length === 1) return { cvIdx: both[0].idx, tier: 3 };
-    if (byIndex.length === 1 && byDate.length === 0) return { cvIdx: byIndex[0].idx, tier: 2 };
-    // Date-only agreement, date-vs-index conflict, or no signal at all:
-    ambiguousIdx.add(i);
-    return { cvIdx: null, tier: 0 };
+  // Full-identity claims are resolved first, so a new or renamed entry that
+  // only shares a company, institution, title or name cannot take a CV entry
+  // from the item that matches it completely.
+  const isFallback = patchItems.map((item, i) => {
+    if (pinned[i] !== null) return false;
+    const key = keyLayers[0](item);
+    return !key || !cvItems.some((cvItem) => keyLayers[0](cvItem) === key);
   });
 
-  // Phase 3: one-to-one enforcement. Higher tier claims first; a loser
-  // re-evaluates on unclaimed candidates and may itself become ambiguous.
+  const ambiguousIdx = new Set<number>();
   const claimed = new Set<number>();
   const associations: Array<EntryAssociation<T>> = patchItems.map(() => ({ counterpart: null, cvIndex: null }));
-  const claimOrder = tentative
-    .map((t, i) => ({ t, i }))
-    .filter(({ t }) => t.cvIdx !== null)
-    .sort((a, b) => b.t.tier - a.t.tier || a.i - b.i);
-  for (const { t, i } of claimOrder) {
-    const cvIdx = t.cvIdx!;
-    if (!claimed.has(cvIdx)) {
-      claimed.add(cvIdx);
-      associations[i] = { counterpart: cvItems[cvIdx], cvIndex: cvIdx };
-      continue;
+  const claim = (i: number, cvIdx: number) => {
+    claimed.add(cvIdx);
+    associations[i] = { counterpart: cvItems[cvIdx], cvIndex: cvIdx };
+  };
+  const agrees = (i: number, cvItem: T): boolean => {
+    const values = protectedValuesOf(patchItems[i]);
+    return protectedValuesOf(cvItem).every((v, k) => v === values[k]);
+  };
+
+  for (const fallback of [false, true]) {
+    // Phase 2: tentative per-item assignment with evidence tiers, over the
+    // candidates earlier rounds left unclaimed.
+    // tier 3 = date+index agreement, 2 = index only, 1 = unique identity match.
+    interface Tentative { i: number; cvIdx: number; tier: number }
+    const tentative: Tentative[] = [];
+    patchItems.forEach((_, i) => {
+      if (isFallback[i] !== fallback) return;
+      candidatesFor[i] = candidatesFor[i].filter((c) => !claimed.has(c.idx));
+      const cands = candidatesFor[i];
+      if (cands.length === 0) return;
+      if (cands.length === 1) {
+        tentative.push({ i, cvIdx: cands[0].idx, tier: 1 });
+        return;
+      }
+      const byDate = cands.filter((c) => agrees(i, c.item));
+      const byIndex = cands.filter((c) => c.idx === i);
+      const both = byDate.filter((c) => byIndex.some((x) => x.idx === c.idx));
+
+      if (both.length === 1) tentative.push({ i, cvIdx: both[0].idx, tier: 3 });
+      else if (byIndex.length === 1 && byDate.length === 0) tentative.push({ i, cvIdx: byIndex[0].idx, tier: 2 });
+      // Date-only agreement, date-vs-index conflict, or no signal at all:
+      else ambiguousIdx.add(i);
+    });
+
+    // Phase 3: one-to-one enforcement.
+    let claimants = tentative;
+    if (fallback) {
+      // Two fallback claims on one entry are settled by the protected values
+      // only; if they cannot separate them, neither is associated.
+      claimants = tentative.filter((t) => {
+        const rivals = tentative.filter((o) => o.cvIdx === t.cvIdx);
+        if (rivals.length === 1) return true;
+        const matching = rivals.filter((o) => agrees(o.i, cvItems[o.cvIdx]));
+        return matching.length === 1 && matching[0] === t;
+      });
     }
-    const remaining = candidatesFor[i].filter((c) => !claimed.has(c.idx));
-    if (remaining.length === 1) {
-      claimed.add(remaining[0].idx);
-      associations[i] = { counterpart: remaining[0].item, cvIndex: remaining[0].idx };
-    } else if (remaining.length > 1) {
-      console.warn(`[AI Grounding] Ambiguous ${section}[${i}]: multiple candidates after one-to-one resolution.`);
-      ambiguousIdx.add(i);
+    // Higher tier claims first, then matching protected values; a loser
+    // re-evaluates on unclaimed candidates and may itself become ambiguous.
+    const claimOrder = [...claimants].sort((a, b) =>
+      b.tier - a.tier ||
+      Number(agrees(b.i, cvItems[b.cvIdx])) - Number(agrees(a.i, cvItems[a.cvIdx])) ||
+      a.i - b.i);
+    for (const { i, cvIdx } of claimOrder) {
+      if (!claimed.has(cvIdx)) {
+        claim(i, cvIdx);
+        continue;
+      }
+      const remaining = candidatesFor[i].filter((c) => !claimed.has(c.idx));
+      if (remaining.length === 1) {
+        claim(i, remaining[0].idx);
+      } else if (remaining.length > 1) {
+        console.warn(`[AI Grounding] Ambiguous ${section}[${i}]: multiple candidates after one-to-one resolution.`);
+        ambiguousIdx.add(i);
+      }
+      // remaining.length === 0 → genuinely new (or unprovable) entry: no
+      // counterpart, so it inherits no dates and no location (review r4).
     }
-    // remaining.length === 0 → genuinely new (or unprovable) entry: no
-    // counterpart, so it inherits no dates and no location (review r4).
   }
 
   // Phase 4: safety check. Duplicate-identity items are safe only when no

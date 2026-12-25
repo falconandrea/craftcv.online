@@ -16,7 +16,7 @@ Verify: `npx vitest run lib/ai/grounding`. Criteria: AC1.
 
 ## T2 — Claim order between full and fallback matches (P0)
 
-Status: open
+Status: done
 Depends on: T1
 
 - Apply Behavior 3 in all associated sections.

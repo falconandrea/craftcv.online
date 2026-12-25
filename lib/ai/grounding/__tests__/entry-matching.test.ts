@@ -58,3 +58,54 @@ describe("certification association (AC1)", () => {
     expect(report.rejectedVerifiedEdits.map((r) => r.proposed)).toEqual(["2024"]);
   });
 });
+
+const oldRole: ExperienceEntry = {
+  company: "Acme", role: "Developer", startDate: "2020-01", endDate: "2021-12",
+  location: "Rome", description: "• Built internal tools",
+};
+const newRole: ExperienceEntry = {
+  company: "Acme", role: "Lead", startDate: "2022-01", endDate: null,
+  location: "", description: "• Led the tools group",
+};
+
+describe("claim order between full and fallback matches (AC2)", () => {
+  const cv = makeCv({ experience: [oldRole] });
+
+  it.each([
+    ["prepended", [newRole, oldRole], 0],
+    ["appended", [oldRole, newRole], 1],
+  ])("lets a new role %s at the same company keep its own dates and location", (_, experience, at) => {
+    const { cleanPatch, report } = validatePatch({ experience }, cv);
+    expect(cleanPatch.experience).toEqual(experience);
+    expect(cleanPatch.experience?.[at]).toEqual(newRole);
+    expect(report.rejectedVerifiedEdits).toEqual([]);
+  });
+
+  it("keeps the old entry's claim when its description is rewritten too", () => {
+    const rewritten = { ...oldRole, location: "", description: "• Built and ran internal tools" };
+    const { cleanPatch } = validatePatch({ experience: [newRole, rewritten] }, cv);
+    expect(cleanPatch.experience).toEqual([newRole, { ...rewritten, location: "Rome" }]);
+  });
+
+  it("prefers the matching dates when a new stint has the same company and role", () => {
+    const secondStint = { ...newRole, role: "Developer" };
+    const rewritten = { ...oldRole, description: "• Rewritten" };
+    const { cleanPatch, report } = validatePatch({ experience: [secondStint, rewritten] }, cv);
+    expect(cleanPatch.experience).toEqual([secondStint, rewritten]);
+    expect(report.rejectedVerifiedEdits).toEqual([]);
+  });
+
+  it("gives a fallback claim to the claimant whose dates match", () => {
+    const renamed = { ...oldRole, role: "Engineer", location: "" };
+    const { cleanPatch } = validatePatch({ experience: [newRole, renamed] }, cv);
+    expect(cleanPatch.experience).toEqual([newRole, { ...renamed, location: "Rome" }]);
+  });
+
+  it("associates neither of two fallback claimants the dates cannot separate", () => {
+    const first = { ...newRole, role: "Lead" };
+    const second = { ...newRole, role: "Manager" };
+    const { cleanPatch, report } = validatePatch({ experience: [first, second] }, cv);
+    expect(cleanPatch.experience).toEqual([first, second]);
+    expect(report.rejectedVerifiedEdits).toEqual([]);
+  });
+});
