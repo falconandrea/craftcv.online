@@ -56,6 +56,11 @@ export function isCheckFlag(flag: FlaggedInvention): boolean {
   return CHECK_CATEGORIES.has(flag.category);
 }
 
+/** What goes between the quoted term and its message: some messages continue the sentence. */
+export function termSeparator(flag: FlaggedInvention): string {
+  return flag.category === "removed" || flag.category === "added-entry" ? " " : " — ";
+}
+
 export interface NeedsVerification {
   /** What was in the original (null if no original metric existed) */
   original: string | null;

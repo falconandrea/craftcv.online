@@ -48,6 +48,34 @@ describe("CHECK presentation (AC8)", () => {
     expect(tagged[0]).toContain("Gone cert");
   });
 
+  it("shows the removal as one sentence, without a dash, in both places", () => {
+    const message: AiMessage = { id: "1", role: "assistant", content: "x", groundingReport: report };
+    const panel = renderToStaticMarkup(React.createElement(ChatMessage, { message }));
+    for (const html of [panel, modal([kept, gone])]) {
+      expect(html).toMatch(/&quot;Gone cert&quot; <span[^>]*>is missing/);
+      expect(html).toMatch(/&quot;Kubernetes&quot; — <span/);
+    }
+  });
+
+  it.each([
+    ["experience", { company: "Acme", role: "Gone job", startDate: "2020-01", endDate: null, description: "d" }],
+    ["education", { degree: "Gone degree", institution: "Uni", location: "", year: "2015" }],
+    ["projects", { name: "Gone project", role: "Author", link: "", description: "d" }],
+  ] as const)("tags and borders the removed %s entry", (section, entry) => {
+    const html = renderToStaticMarkup(React.createElement(AiDiffModal, {
+      open: true, onOpenChange: () => {}, onApply: () => {},
+      currentCV: { ...defaultCVState, [section]: [entry] }, patch: { [section]: [] },
+      groundingReport: {
+        ...report,
+        flaggedInventions: [{ term: "Gone", category: "removed", message: "", removedEntry: { section, entry } }],
+      },
+    }));
+    const cards = html.split("<li").filter((item) => item.includes(">REMOVED<"));
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toContain("Gone ");
+    expect(cards[0].split(">")[0]).toContain("border-[#ff00aa]");
+  });
+
   it("tags nothing when the entry was edited after the proposal", () => {
     expect(modal([kept, { ...gone, year: "2024" }])).not.toContain(">REMOVED<");
   });

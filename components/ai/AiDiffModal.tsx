@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import type { CVState, CVPatch } from "@/state/types";
 import type { GroundingReport } from "@/lib/ai/grounding/types";
-import { hasGroundingFlags, isCheckFlag } from "@/lib/ai/grounding/types";
+import { hasGroundingFlags, isCheckFlag, termSeparator } from "@/lib/ai/grounding/types";
 import { removedIndexes } from "@/lib/ai/grounding/removed-entries";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -55,7 +55,7 @@ function CompareBlock({ current, proposed }: { current: string | undefined; prop
 
 function RemovedTag() {
     return (
-        <span className="inline-block mb-1 px-1.5 py-0.5 rounded border border-[#00f0ff]/30 bg-[#00f0ff]/15 text-[#00f0ff] text-[10px] font-mono">
+        <span className="inline-block mb-1 px-1.5 py-0.5 rounded bg-[#ff00aa] text-[#050508] text-[10px] font-bold font-mono">
             REMOVED
         </span>
     );
@@ -66,7 +66,13 @@ function CompareList({ items, renderItem, removed }: { items: unknown[]; renderI
     return (
         <ul className="space-y-2">
             {items.map((item, i) => (
-                <li key={i} className="p-3 bg-[#050508] border border-zinc-800/40 rounded text-sm font-mono text-zinc-300">
+                <li
+                    key={i}
+                    className={cn(
+                        "p-3 bg-[#050508] border rounded text-sm font-mono text-zinc-300",
+                        removed?.has(i) ? "border-[#ff00aa]" : "border-zinc-800/40"
+                    )}
+                >
                     {removed?.has(i) && <RemovedTag />}
                     {renderItem(item)}
                 </li>
@@ -165,7 +171,7 @@ export function AiDiffModal({ open, onOpenChange, currentCV, patch, onApply, gro
                                                 {isCheckFlag(f) ? "CHECK" : "INVENTION"}
                                             </span>
                                             <span className="leading-snug">
-                                                &quot;{f.term}&quot; — <span className="text-zinc-500">{f.message}</span>
+                                                &quot;{f.term}&quot;{termSeparator(f)}<span className="text-zinc-500">{f.message}</span>
                                             </span>
                                         </div>
                                     ))}

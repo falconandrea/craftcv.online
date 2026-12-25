@@ -4,7 +4,7 @@ import { CheckCheck, X, Bot, User, Pencil, Eye, AlertTriangle, ShieldAlert, Chev
 import { Button } from "@/components/ui/button";
 import type { AiMessage, CVPatch } from "@/state/types";
 import type { GroundingReport } from "@/lib/ai/grounding/types";
-import { hasGroundingFlags, isCheckFlag } from "@/lib/ai/grounding/types";
+import { hasGroundingFlags, isCheckFlag, termSeparator } from "@/lib/ai/grounding/types";
 import { summarizeChanges } from "@/lib/ai/summarize-changes";
 import { getEffectivePatch } from "@/lib/ai/effective-patch";
 import { cn } from "@/lib/utils";
@@ -78,7 +78,7 @@ function GroundingReportPanel({ report }: { report: GroundingReport }) {
                                 {isCheckFlag(flag) ? "CHECK" : "UNSUPPORTED"}
                             </span>
                             <span className="text-zinc-400">
-                                &quot;{flag.term}&quot; — <span className="text-zinc-500">{flag.message}</span>
+                                &quot;{flag.term}&quot;{termSeparator(flag)}<span className="text-zinc-500">{flag.message}</span>
                             </span>
                         </li>
                     );
