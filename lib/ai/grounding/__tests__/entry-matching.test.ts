@@ -109,3 +109,128 @@ describe("claim order between full and fallback matches (AC2)", () => {
     expect(report.rejectedVerifiedEdits).toEqual([]);
   });
 });
+
+const terms = (flags: Array<{ category: string; term: string }>, category: string) =>
+  flags.filter((f) => f.category === category).map((f) => f.term);
+
+describe("flags for new, removed and filled-in values (AC3-AC5, AC8)", () => {
+  const degree = { degree: "BSc", institution: "Old Uni", location: "Turin", year: "2015" };
+
+  it("flags a renamed company with changed dates as new and removed, restoring nothing", () => {
+    const renamed = { ...oldRole, company: "Acme Group", startDate: "2018-01", endDate: "2022-12", location: "" };
+    const { cleanPatch, report } = validatePatch({ experience: [renamed] }, makeCv({ experience: [oldRole] }));
+    expect(cleanPatch.experience).toEqual([renamed]);
+    expect(terms(report.flaggedInventions, "added-entry")).toEqual(["Developer @ Acme Group"]);
+    expect(terms(report.flaggedInventions, "removed")).toEqual(["Developer @ Acme"]);
+  });
+
+  it("flags a renamed institution with a changed year", () => {
+    const { report } = validatePatch(
+      { education: [{ ...degree, institution: "New Uni", year: "2018" }] },
+      makeCv({ education: [degree] }),
+    );
+    expect(terms(report.flaggedInventions, "added-entry")).toEqual(["BSc @ New Uni"]);
+    expect(terms(report.flaggedInventions, "removed")).toEqual(["BSc @ Old Uni"]);
+  });
+
+  it("gives the single renamed leftover its location back when dates are identical", () => {
+    const renamedJob = { ...oldRole, company: "Acme Group", location: "" };
+    const renamedDegree = { ...degree, institution: "New Uni", location: "" };
+    const { cleanPatch } = validatePatch(
+      { experience: [renamedJob], education: [renamedDegree] },
+      makeCv({ experience: [oldRole], education: [degree] }),
+    );
+    expect(cleanPatch.experience).toEqual([{ ...renamedJob, location: "Rome" }]);
+    expect(cleanPatch.education).toEqual([{ ...renamedDegree, location: "Turin" }]);
+  });
+
+  it("does not guess a location when two entries are left over", () => {
+    const renamed = { ...oldRole, company: "Acme Group", location: "" };
+    const { cleanPatch } = validatePatch(
+      { experience: [renamed, { ...renamed, company: "Other" }] },
+      makeCv({ experience: [oldRole] }),
+    );
+    expect(cleanPatch.experience?.map((e) => e.location)).toEqual(["", ""]);
+  });
+
+  it("keeps and flags an end date added to a current job", () => {
+    const current = { ...oldRole, endDate: null };
+    const { cleanPatch, report } = validatePatch(
+      { experience: [{ ...current, endDate: "2025-01" }] },
+      makeCv({ experience: [current] }),
+    );
+    expect(cleanPatch.experience?.[0].endDate).toBe("2025-01");
+    expect(terms(report.flaggedInventions, "added-value")).toEqual(["2025-01"]);
+  });
+
+  it("ignores an end date without a digit", () => {
+    const current = { ...oldRole, endDate: null };
+    const { report } = validatePatch(
+      { experience: [{ ...current, endDate: "Present" }] },
+      makeCv({ experience: [current] }),
+    );
+    expect(report.flaggedInventions).toEqual([]);
+  });
+
+  it("flags a start date, education year and certification year that were missing", () => {
+    const job = { ...oldRole, startDate: "" };
+    const school = { ...degree, year: "" };
+    const cert = { title: "A", issuer: "X" };
+    const { report } = validatePatch(
+      {
+        experience: [{ ...job, startDate: "2019-05" }],
+        education: [{ ...school, year: "2016" }],
+        certifications: [{ ...cert, year: "2022" }],
+      },
+      makeCv({ experience: [job], education: [school], certifications: [cert] }),
+    );
+    expect(terms(report.flaggedInventions, "added-value")).toEqual(["2019-05", "2016", "2022"]);
+  });
+
+  it("flags added entries in all four sections", () => {
+    const project = { name: "P", role: "Author", link: "", description: "• Built it" };
+    const { report } = validatePatch(
+      {
+        experience: [oldRole, newRole],
+        education: [degree, { ...degree, degree: "MSc", institution: "Other Uni" }],
+        certifications: [certA],
+        projects: [project],
+      },
+      makeCv({ experience: [oldRole], education: [degree] }),
+    );
+    expect(terms(report.flaggedInventions, "added-entry")).toEqual(["Lead @ Acme", "MSc @ Other Uni", "P", "A"]);
+  });
+
+  it("names removed entries first, with the consequence, and puts none back", () => {
+    const project = { name: "P", role: "Author", link: "", description: "• Built it" };
+    const cv = makeCv({ experience: [oldRole], education: [degree], certifications: [certA], projects: [project] });
+    const { cleanPatch, report } = validatePatch(
+      { skills: ["Kubernetes"], experience: [], education: [], certifications: [], projects: [] },
+      cv,
+    );
+    expect(cleanPatch.experience).toEqual([]);
+    expect(report.flaggedInventions.slice(0, 4).map((f) => f.category)).toEqual(Array(4).fill("removed"));
+    expect(report.flaggedInventions[0]).toMatchObject({
+      term: "Developer @ Acme",
+      message: "is missing from the proposal. Applying removes it from your CV.",
+      removedEntry: { section: "experience", entry: oldRole },
+    });
+  });
+
+  it("does not identify a removed entry that has an identical twin", () => {
+    const { report } = validatePatch({ certifications: [certA] }, makeCv({ certifications: [certA, certA] }));
+    expect(terms(report.flaggedInventions, "removed")).toEqual(["A"]);
+    expect(report.flaggedInventions[0].removedEntry).toBeUndefined();
+  });
+
+  it("does not report a duplicate-identity entry as removed when an insert shifts it", () => {
+    const first = { ...oldRole, description: "• One" };
+    const second = { ...oldRole, description: "• Two" };
+    const { report } = validatePatch(
+      { experience: [newRole, { ...first, description: "• One, reworded" }, { ...second, description: "• Two, reworded" }] },
+      makeCv({ experience: [first, second] }),
+    );
+    expect(terms(report.flaggedInventions, "removed")).toEqual([]);
+    expect(terms(report.flaggedInventions, "added-entry")).toEqual(["Lead @ Acme"]);
+  });
+});

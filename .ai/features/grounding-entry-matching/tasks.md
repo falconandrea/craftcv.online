@@ -27,7 +27,7 @@ Verify: `npx vitest run lib/ai/grounding`. Criteria: AC2.
 
 ## T3 — Flags for new, removed and filled-in values, with CHECK badge (P2, P3)
 
-Status: open
+Status: done
 Depends on: T2
 
 - Behavior 5 (flag only), 6, 7, 8 and 9.

@@ -40,6 +40,20 @@ export interface FlaggedInvention {
   category: string;
   /** User-facing message */
   message: string;
+  /**
+   * The CV entry the proposal drops, as it was at request time. Absent when a
+   * twin entry makes it unidentifiable, and on reports persisted before it existed.
+   */
+  removedEntry?: { section: EntrySection; entry: object };
+}
+
+export type EntrySection = "experience" | "education" | "projects" | "certifications";
+
+/** Changes to review that are not invented content: the user may have asked for them. */
+const CHECK_CATEGORIES = new Set(["removed", "added-entry", "added-value"]);
+
+export function isCheckFlag(flag: FlaggedInvention): boolean {
+  return CHECK_CATEGORIES.has(flag.category);
 }
 
 export interface NeedsVerification {

@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/dialog";
 import type { CVState, CVPatch } from "@/state/types";
 import type { GroundingReport } from "@/lib/ai/grounding/types";
-import { hasGroundingFlags } from "@/lib/ai/grounding/types";
+import { hasGroundingFlags, isCheckFlag } from "@/lib/ai/grounding/types";
+import { removedIndexes } from "@/lib/ai/grounding/removed-entries";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -52,12 +53,21 @@ function CompareBlock({ current, proposed }: { current: string | undefined; prop
     );
 }
 
-function CompareList({ items, renderItem }: { items: unknown[]; renderItem: (item: unknown) => React.ReactNode }) {
+function RemovedTag() {
+    return (
+        <span className="inline-block mb-1 px-1.5 py-0.5 rounded border border-[#00f0ff]/30 bg-[#00f0ff]/15 text-[#00f0ff] text-[10px] font-mono">
+            REMOVED
+        </span>
+    );
+}
+
+function CompareList({ items, renderItem, removed }: { items: unknown[]; renderItem: (item: unknown) => React.ReactNode; removed?: Set<number> }) {
     if (!items || items.length === 0) return <div className="text-xs text-zinc-600 italic pb-2 font-mono">NULL</div>;
     return (
         <ul className="space-y-2">
             {items.map((item, i) => (
                 <li key={i} className="p-3 bg-[#050508] border border-zinc-800/40 rounded text-sm font-mono text-zinc-300">
+                    {removed?.has(i) && <RemovedTag />}
                     {renderItem(item)}
                 </li>
             ))}
@@ -144,8 +154,15 @@ export function AiDiffModal({ open, onOpenChange, currentCV, patch, onApply, gro
                                 <div className="space-y-1.5">
                                     {groundingReport.flaggedInventions.map((f, i) => (
                                         <div key={`inv-${i}`} className="flex items-start gap-2 text-xs font-mono text-zinc-400">
-                                            <span className="shrink-0 mt-0.5 px-1.5 py-0.5 rounded bg-[#ff00aa]/15 text-[#ff00aa] border border-[#ff00aa]/20 text-[10px]">
-                                                INVENTION
+                                            <span
+                                                className={cn(
+                                                    "shrink-0 mt-0.5 px-1.5 py-0.5 rounded border text-[10px]",
+                                                    isCheckFlag(f)
+                                                        ? "bg-[#00f0ff]/15 text-[#00f0ff] border-[#00f0ff]/30"
+                                                        : "bg-[#ff00aa]/15 text-[#ff00aa] border-[#ff00aa]/20"
+                                                )}
+                                            >
+                                                {isCheckFlag(f) ? "CHECK" : "INVENTION"}
                                             </span>
                                             <span className="leading-snug">
                                                 &quot;{f.term}&quot; — <span className="text-zinc-500">{f.message}</span>
@@ -218,7 +235,7 @@ export function AiDiffModal({ open, onOpenChange, currentCV, patch, onApply, gro
                             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                                 <div>
                                     <span className="text-[10px] font-mono text-[#ff00aa] uppercase tracking-wider block mb-2">── CURRENT</span>
-                                    <CompareList items={currentCV.experience} renderItem={(item) => {
+                                    <CompareList items={currentCV.experience} removed={removedIndexes("experience", currentCV.experience, groundingReport)} renderItem={(item) => {
                                         const exp = item as ExperienceItem;
                                         return (
                                             <div className="space-y-1">
@@ -258,7 +275,7 @@ export function AiDiffModal({ open, onOpenChange, currentCV, patch, onApply, gro
                             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                                 <div>
                                     <span className="text-[10px] font-mono text-[#ff00aa] uppercase tracking-wider block mb-2">── CURRENT</span>
-                                    <CompareList items={currentCV.education} renderItem={(item) => {
+                                    <CompareList items={currentCV.education} removed={removedIndexes("education", currentCV.education, groundingReport)} renderItem={(item) => {
                                         const edu = item as EducationItem;
                                         return (
                                             <div className="space-y-1">
@@ -291,7 +308,7 @@ export function AiDiffModal({ open, onOpenChange, currentCV, patch, onApply, gro
                             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                                 <div>
                                     <span className="text-[10px] font-mono text-[#ff00aa] uppercase tracking-wider block mb-2">── CURRENT</span>
-                                    <CompareList items={currentCV.projects} renderItem={(item) => {
+                                    <CompareList items={currentCV.projects} removed={removedIndexes("projects", currentCV.projects, groundingReport)} renderItem={(item) => {
                                         const proj = item as ProjectItem;
                                         return (
                                             <div className="space-y-1">
@@ -326,7 +343,7 @@ export function AiDiffModal({ open, onOpenChange, currentCV, patch, onApply, gro
                             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                                 <div>
                                     <span className="text-[10px] font-mono text-[#ff00aa] uppercase tracking-wider block mb-2">── CURRENT</span>
-                                    <CompareList items={currentCV.certifications} renderItem={(item) => {
+                                    <CompareList items={currentCV.certifications} removed={removedIndexes("certifications", currentCV.certifications, groundingReport)} renderItem={(item) => {
                                         const cert = item as CertificationItem;
                                         return (
                                             <div className="space-y-1">
