@@ -831,13 +831,13 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
   checkVerifiedFacts(cleanPatch, cv, facts, rejectedVerifiedEdits, associations);
 
   // ─── Check 2: Anti-Invention ────────────────────────────────────
-  checkInventions(cleanPatch, cv, vocab, flaggedInventions);
+  checkInventions(cleanPatch, cv, vocab, flaggedInventions, associations);
 
   // ─── Check 3: Needs-Verification metrics ────────────────────────
-  checkUnverifiedMetrics(cleanPatch, cv, facts, needsVerification);
+  checkUnverifiedMetrics(cleanPatch, cv, facts, needsVerification, associations);
 
   // ─── Check 4: Selected passive-opener warnings ────────────────────────────────────
-  checkStyleWeakening(cleanPatch, cv, styleWarnings);
+  checkStyleWeakening(cleanPatch, styleWarnings, associations);
 
   // ─── Check 5: new, removed and filled-in values ─────────────────
   // Removals go first so they are never hidden behind the other flags.
@@ -1024,7 +1024,8 @@ function checkInventions(
   patch: CVPatch,
   cv: CVState,
   vocab: VocabularyEntry[],
-  flagged: FlaggedInvention[]
+  flagged: FlaggedInvention[],
+  associations: PatchAssociations
 ): void {
   // Check skills array for new entries
   if (patch.skills) {
@@ -1045,62 +1046,44 @@ function checkInventions(
   // Check experience role/company renames for invented titles
   if (patch.experience) {
     patch.experience.forEach((exp, i) => {
-      const orig = cv.experience[i];
-      if (!orig) return;
+      const orig = associations.experience[i]?.counterpart;
 
-      // Flag if the role was changed to something not in the vocabulary
-      if (exp.role.toLowerCase() !== orig.role.toLowerCase()) {
+      // Flag a role that differs from the matched entry, or belongs to no
+      // entry, and is not in the vocabulary
+      if (exp.role && exp.role.toLowerCase() !== orig?.role.toLowerCase()) {
         if (!isInVocabulary(exp.role, vocab)) {
           flagged.push({
             term: exp.role,
             category: "role",
-            message: `Role "${exp.role}" is not in your CV. The original was "${orig.role}".`,
+            message: orig
+              ? `Role "${exp.role}" is not in your CV. The original was "${orig.role}".`
+              : `Role "${exp.role}" is not in your CV.`,
           });
         }
       }
 
-      // Flag if the company was changed to something not in the vocabulary
-      if (exp.company.toLowerCase() !== orig.company.toLowerCase()) {
+      // Same for the company
+      if (exp.company && exp.company.toLowerCase() !== orig?.company.toLowerCase()) {
         if (!isInVocabulary(exp.company, vocab)) {
           flagged.push({
             term: exp.company,
             category: "company",
-            message: `Company "${exp.company}" is not in your CV. The original was "${orig.company}".`,
+            message: orig
+              ? `Company "${exp.company}" is not in your CV. The original was "${orig.company}".`
+              : `Company "${exp.company}" is not in your CV.`,
           });
         }
       }
     });
   }
 
-  // Check text fields for new entities
-  const textFields: Array<{ field: string; proposed: string; original: string }> = [];
+  // Check text fields for new entities. Every proposed entry is scanned: the
+  // whole-CV corpus below already grounds what the user wrote anywhere.
+  const textFields: string[] = [];
 
-  if (patch.summary !== undefined) {
-    textFields.push({ field: "summary", proposed: patch.summary, original: cv.summary });
-  }
-  if (patch.experience) {
-    patch.experience.forEach((exp, i) => {
-      const orig = cv.experience[i];
-      if (orig) {
-        textFields.push({
-          field: `experience[${i}].description`,
-          proposed: [exp.description, exp.tldr].filter(Boolean).join(" "),
-          original: [orig.description, orig.tldr].filter(Boolean).join(" "),
-        });
-      }
-    });
-  }
-  if (patch.projects) {
-    patch.projects.forEach((proj, i) => {
-      const orig = cv.projects[i];
-      if (orig) {
-        textFields.push({
-          field: `projects[${i}].description`,
-          proposed: [proj.description, proj.tldr].filter(Boolean).join(" "),
-          original: [orig.description, orig.tldr].filter(Boolean).join(" "),
-        });
-      }
-    });
+  if (patch.summary !== undefined) textFields.push(patch.summary);
+  for (const entry of [...(patch.experience ?? []), ...(patch.projects ?? [])]) {
+    textFields.push([entry.description, entry.tldr].filter(Boolean).join(" "));
   }
 
   // Known-word grounding from the user's whole CV (case-insensitive):
@@ -1112,7 +1095,7 @@ function checkInventions(
   // field's original text and grounds cross-section reuse as well.
   const { known: cvKnown, knownStripped: cvKnownStripped } = buildKnownWordSets(cvTextCorpus(cv));
 
-  for (const { proposed } of textFields) {
+  for (const proposed of textFields) {
     for (const entity of extractCandidateEntities(proposed)) {
       const lower = entity.toLowerCase();
       if (cvKnown.has(lower)) continue;
@@ -1133,69 +1116,19 @@ function checkUnverifiedMetrics(
   patch: CVPatch,
   cv: CVState,
   facts: VerifiedFact[],
-  unverified: NeedsVerification[]
+  unverified: NeedsVerification[],
+  associations: PatchAssociations
 ): void {
   const existingNumerics = new Set(
     facts.filter((f) => f.type === "numeric").map((f) => f.value)
   );
+  const cvMetrics = extractMetrics(cvTextCorpus(cv));
 
-  // Check experience descriptions
-  if (patch.experience) {
-    patch.experience.forEach((exp, i) => {
-      const orig = cv.experience[i];
-      if (!orig) return;
-
-      const proposedMetrics = extractMetrics([exp.description, exp.tldr].filter(Boolean).join(" "));
-      const originalMetrics = extractMetrics([orig.description, orig.tldr].filter(Boolean).join(" "));
-      const originalSet = new Set(originalMetrics.map((m) => m.toLowerCase()));
-
-      for (const metric of proposedMetrics) {
-        if (originalSet.has(metric.toLowerCase())) continue;
-        // Check if the number part matches any existing verified numeric
-        const numMatch = metric.match(/[\d,.]+/);
-        if (numMatch && existingNumerics.has(numMatch[0])) continue;
-
-        unverified.push({
-          original: null,
-          proposed: metric,
-          message: `"${metric}" isn't from your CV. Confirm or edit before applying.`,
-        });
-      }
-    });
-  }
-
-  // Check project descriptions
-  if (patch.projects) {
-    patch.projects.forEach((proj, i) => {
-      const orig = cv.projects[i];
-      if (!orig) return;
-
-      const proposedMetrics = extractMetrics([proj.description, proj.tldr].filter(Boolean).join(" "));
-      const originalMetrics = extractMetrics([orig.description, orig.tldr].filter(Boolean).join(" "));
-      const originalSet = new Set(originalMetrics.map((m) => m.toLowerCase()));
-
-      for (const metric of proposedMetrics) {
-        if (originalSet.has(metric.toLowerCase())) continue;
-        const numMatch = metric.match(/[\d,.]+/);
-        if (numMatch && existingNumerics.has(numMatch[0])) continue;
-
-        unverified.push({
-          original: null,
-          proposed: metric,
-          message: `"${metric}" isn't from your CV. Confirm or edit before applying.`,
-        });
-      }
-    });
-  }
-
-  // Check summary
-  if (patch.summary !== undefined) {
-    const proposedMetrics = extractMetrics(patch.summary);
-    const originalMetrics = extractMetrics(cv.summary);
+  const check = (proposed: string, originalMetrics: string[]) => {
     const originalSet = new Set(originalMetrics.map((m) => m.toLowerCase()));
-
-    for (const metric of proposedMetrics) {
+    for (const metric of extractMetrics(proposed)) {
       if (originalSet.has(metric.toLowerCase())) continue;
+      // Check if the number part matches any existing verified numeric
       const numMatch = metric.match(/[\d,.]+/);
       if (numMatch && existingNumerics.has(numMatch[0])) continue;
 
@@ -1205,60 +1138,54 @@ function checkUnverifiedMetrics(
         message: `"${metric}" isn't from your CV. Confirm or edit before applying.`,
       });
     }
-  }
+  };
+  const textOf = (entry: { description: string; tldr?: string }) =>
+    [entry.description, entry.tldr].filter(Boolean).join(" ");
+
+  // A matched entry is compared with its own original, a new or renamed one
+  // with every metric in the CV.
+  patch.experience?.forEach((exp, i) => {
+    const orig = associations.experience[i]?.counterpart;
+    check(textOf(exp), orig ? extractMetrics(textOf(orig)) : cvMetrics);
+  });
+  patch.projects?.forEach((proj, i) => {
+    const orig = associations.projects[i]?.counterpart;
+    check(textOf(proj), orig ? extractMetrics(textOf(orig)) : cvMetrics);
+  });
+
+  if (patch.summary !== undefined) check(patch.summary, extractMetrics(cv.summary));
 }
 
 function checkStyleWeakening(
   patch: CVPatch,
-  cv: CVState,
-  warnings: StyleWarning[]
+  warnings: StyleWarning[],
+  associations: PatchAssociations
 ): void {
-  // Check experience bullets
-  if (patch.experience) {
-    patch.experience.forEach((exp, i) => {
-      const orig = cv.experience[i];
-      if (!orig) return;
+  const check = (proposed: string, original: string) => {
+    const originalBullets = original.split("\n");
 
-      const proposedBullets = exp.description.split("\n");
-      const originalBullets = orig.description.split("\n");
+    proposed.split("\n").forEach((bullet, j) => {
+      const originalBullet = originalBullets[j];
+      if (!originalBullet) return;
 
-      proposedBullets.forEach((bullet, j) => {
-        const originalBullet = originalBullets[j];
-        if (!originalBullet) return;
-
-        // Only flag if the original did NOT have a passive opener but the rewrite does
-        if (!hasPassiveOpener(originalBullet) && hasPassiveOpener(bullet)) {
-          warnings.push({
-            original: originalBullet.trim(),
-            proposed: bullet.trim(),
-            message: "Passive opener detected — consider using an active verb.",
-          });
-        }
-      });
+      // Only flag if the original did NOT have a passive opener but the rewrite does
+      if (!hasPassiveOpener(originalBullet) && hasPassiveOpener(bullet)) {
+        warnings.push({
+          original: originalBullet.trim(),
+          proposed: bullet.trim(),
+          message: "Passive opener detected — consider using an active verb.",
+        });
+      }
     });
-  }
+  };
 
-  // Check project bullets
-  if (patch.projects) {
-    patch.projects.forEach((proj, i) => {
-      const orig = cv.projects[i];
-      if (!orig) return;
-
-      const proposedBullets = proj.description.split("\n");
-      const originalBullets = orig.description.split("\n");
-
-      proposedBullets.forEach((bullet, j) => {
-        const originalBullet = originalBullets[j];
-        if (!originalBullet) return;
-
-        if (!hasPassiveOpener(originalBullet) && hasPassiveOpener(bullet)) {
-          warnings.push({
-            original: originalBullet.trim(),
-            proposed: bullet.trim(),
-            message: "Passive opener detected — consider using an active verb.",
-          });
-        }
-      });
-    });
-  }
+  // Only a matched entry has an original to compare with.
+  patch.experience?.forEach((exp, i) => {
+    const orig = associations.experience[i]?.counterpart;
+    if (orig) check(exp.description, orig.description);
+  });
+  patch.projects?.forEach((proj, i) => {
+    const orig = associations.projects[i]?.counterpart;
+    if (orig) check(proj.description, orig.description);
+  });
 }

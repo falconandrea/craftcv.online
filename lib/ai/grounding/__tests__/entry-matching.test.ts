@@ -234,3 +234,49 @@ describe("flags for new, removed and filled-in values (AC3-AC5, AC8)", () => {
     expect(terms(report.flaggedInventions, "added-entry")).toEqual(["Lead @ Acme"]);
   });
 });
+
+describe("text, metrics and style follow the association (AC5, AC6)", () => {
+  const first: ExperienceEntry = { ...oldRole, description: "• Responsible for the build, cut costs by 30%" };
+  const second: ExperienceEntry = {
+    company: "Beta", role: "Engineer", startDate: "2018-01", endDate: "2019-12",
+    location: "Milan", description: "• Built the billing service",
+  };
+  const alpha = { name: "Alpha", role: "Author", link: "", description: "• Worked on a parser used by 200 users" };
+  const beta = { name: "Beta", role: "Author", link: "", description: "• Built a dashboard" };
+  const cv = makeCv({ experience: [first, second], projects: [alpha, beta] });
+  const empty = { flaggedInventions: [], needsVerification: [], rejectedVerifiedEdits: [], styleWarnings: [] };
+
+  it("reports nothing for reordered, unchanged experience and projects", () => {
+    const { report } = validatePatch({ experience: [second, first], projects: [beta, alpha] }, cv);
+    expect(report).toMatchObject(empty);
+  });
+
+  it("scans an added experience for new metrics and terms", () => {
+    const added = { ...newRole, company: "Gamma", role: "CTO", description: "• Cut latency by 40% with Kubernetes" };
+    const { report } = validatePatch({ experience: [added, first, second] }, cv);
+    expect(report.needsVerification.map((v) => v.proposed)).toEqual(["40%"]);
+    expect(terms(report.flaggedInventions, "entity")).toContain("Kubernetes");
+    expect(terms(report.flaggedInventions, "company")).toEqual(["Gamma"]);
+    expect(terms(report.flaggedInventions, "role")).toEqual(["CTO"]);
+  });
+
+  it("scans a project inserted first and leaves the shifted ones clean", () => {
+    const added = { name: "Gamma", role: "Author", link: "", description: "• Served 900 users with Terraform" };
+    const { report } = validatePatch({ projects: [added, alpha, beta] }, cv);
+    expect(report.needsVerification.map((v) => v.proposed)).toEqual(["900 users"]);
+    expect(terms(report.flaggedInventions, "entity")).toEqual(["Terraform"]);
+    expect(report.styleWarnings).toEqual([]);
+  });
+
+  it("accepts in an added entry a metric the CV already states", () => {
+    const added = { ...beta, name: "Gamma", description: "• Cut costs by 30%" };
+    const { report } = validatePatch({ projects: [alpha, beta, added] }, cv);
+    expect(report.needsVerification).toEqual([]);
+  });
+
+  it("still warns about a passive opener on the matched entry after a reorder", () => {
+    const weakened = { ...second, description: "• Responsible for the billing service" };
+    const { report } = validatePatch({ experience: [weakened, first] }, cv);
+    expect(report.styleWarnings.map((w) => w.original)).toEqual(["• Built the billing service"]);
+  });
+});

@@ -38,7 +38,7 @@ Verify: `npx vitest run lib/ai/grounding app/api/ai/optimize components/ai`. Cri
 
 ## T4 — Text, metrics and style follow the association (P4)
 
-Status: open
+Status: done
 Depends on: T3
 
 - Associate projects; remove every by-position entry pairing from the invention, metric and style checks; scan unmatched entries.
