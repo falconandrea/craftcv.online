@@ -8,7 +8,7 @@
  * 4. Selected passive-opener warnings (FR-12)
  */
 
-import type { CVState, CVPatch, ExperienceEntry, Education } from "@/state/types";
+import type { CVState, CVPatch, ExperienceEntry, Education, Certification } from "@/state/types";
 import type {
   GroundingReport,
   FlaggedInvention,
@@ -378,9 +378,24 @@ const EDUCATION_KEY_LAYERS: Array<(e: Education) => string> = [
   (e) => normalizedIdentityKey([e.institution]),
 ];
 
+const CERTIFICATION_KEY_LAYERS: Array<(c: Certification) => string> = [
+  (c) => normalizedIdentityKey([c.title, c.issuer]),
+  (c) => normalizedIdentityKey([c.title]),
+];
+
 /** Protected values used as corroborating (never sufficient) evidence. */
 const EXPERIENCE_PROTECTED_VALUES = (e: ExperienceEntry): string[] => [e.startDate, e.endDate ?? ""];
 const EDUCATION_PROTECTED_VALUES = (e: Education): string[] => [e.year];
+const CERTIFICATION_PROTECTED_VALUES = (c: Certification): string[] => [c.year ?? ""];
+
+/** True when a patch item repeats a CV item; a blanked location still counts. */
+function isUnchangedEntry<T extends object>(patchItem: T, cvItem: T): boolean {
+  const patch = patchItem as Record<string, unknown>;
+  const current = cvItem as Record<string, unknown>;
+  return [...new Set([...Object.keys(patch), ...Object.keys(current)])].every(
+    (key) => (patch[key] ?? "") === (current[key] ?? "") || (key === "location" && !patch[key]),
+  );
+}
 
 /** Result of associating one section's patch items with its CV items. */
 interface SectionAssociation<T> {
@@ -414,7 +429,7 @@ interface SectionAssociation<T> {
  *    protected values that the patch also matches (restores would be no-ops).
  *    Otherwise the section is flagged unsafe and must be held for review.
  */
-function associateEntries<T extends ItemWithLocation>(
+function associateEntries<T extends object>(
   patchItems: T[] | undefined,
   cvItems: T[],
   keyLayers: Array<(item: T) => string>,
@@ -423,14 +438,29 @@ function associateEntries<T extends ItemWithLocation>(
 ): SectionAssociation<T> {
   if (!patchItems) return { associations: [], unsafe: false };
 
+  // Phase 0: an entry repeated unchanged, and unique on both sides, keeps its
+  // counterpart: every restore on it is a no-op, however duplicated or
+  // incomplete its identity is.
+  const unchanged = patchItems.map((item) =>
+    cvItems.flatMap((cvItem, idx) => (isUnchangedEntry(item, cvItem) ? [idx] : [])),
+  );
+  const pinned = unchanged.map((matches) =>
+    matches.length === 1 && unchanged.filter((other) => other.includes(matches[0])).length === 1
+      ? matches[0]
+      : null,
+  );
+  const pinnedIdx = new Set(pinned);
+
   // Phase 1: candidates via stable identity layers (no patch dates involved).
-  const candidatesFor: Array<Array<{ item: T; idx: number }>> = patchItems.map((item) => {
+  const candidatesFor: Array<Array<{ item: T; idx: number }>> = patchItems.map((item, i) => {
+    const pin = pinned[i];
+    if (pin !== null) return [{ item: cvItems[pin], idx: pin }];
     for (const layer of keyLayers) {
       const key = layer(item);
       if (!key) continue;
       const matches = cvItems
         .map((cvItem, idx) => ({ item: cvItem, idx }))
-        .filter((m) => layer(m.item) === key);
+        .filter((m) => !pinnedIdx.has(m.idx) && layer(m.item) === key);
       if (matches.length > 0) return matches;
     }
     return [];
@@ -507,9 +537,9 @@ function associateEntries<T extends ItemWithLocation>(
     if (byDate.length > 1) {
       // Dates match multiple candidates: identity is indistinguishable by
       // any protected signal. A pending location restore would be a guess.
-      const patchLocation = patchItems[i].location;
+      const patchLocation = (patchItems[i] as ItemWithLocation).location;
       const patchLocationBlank = !(patchLocation && patchLocation.trim().length > 0);
-      const candidateLocations = cands.map((c) => (c.item.location ?? "").trim());
+      const candidateLocations = cands.map((c) => ((c.item as ItemWithLocation).location ?? "").trim());
       const allIdentical = candidateLocations.every((l) => l === candidateLocations[0]);
       const anyNonEmpty = candidateLocations.some((l) => l.length > 0);
       if (patchLocationBlank && anyNonEmpty && !allIdentical) {
@@ -557,10 +587,11 @@ function restoreBlankedItemLocations<T extends ItemWithLocation>(
     return item;
   });
 }
-/** Shared association record for the two reorder-prone sections. */
+/** Shared association record for the reorder-prone sections. */
 interface PatchAssociations {
   experience: Array<EntryAssociation<ExperienceEntry>>;
   education: Array<EntryAssociation<Education>>;
+  certifications: Array<EntryAssociation<Certification>>;
 }
 
 function removeDestructiveChanges(cleanPatch: CVPatch, cv: CVState, associations: PatchAssociations): void {
@@ -658,9 +689,15 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
     EDUCATION_KEY_LAYERS, EDUCATION_PROTECTED_VALUES, "education",
   );
 
+  const certificationAssociation = associateEntries(
+    cleanPatch.certifications, cv.certifications,
+    CERTIFICATION_KEY_LAYERS, CERTIFICATION_PROTECTED_VALUES, "certifications",
+  );
+
   const associations: PatchAssociations = {
     experience: experienceAssociation.associations,
     education: educationAssociation.associations,
+    certifications: certificationAssociation.associations,
   };
 
   if (experienceAssociation.unsafe) {
@@ -681,6 +718,17 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
       term: "education",
       category: "association",
       message: 'Changes to "education" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.',
+    });
+  }
+
+  if (certificationAssociation.unsafe) {
+    console.warn("[AI Grounding] Discarding certifications: ambiguous entry association could corrupt protected facts.");
+    delete cleanPatch.certifications;
+    associations.certifications = [];
+    flaggedInventions.push({
+      term: "certifications",
+      category: "association",
+      message: 'Changes to "certifications" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.',
     });
   }
 
@@ -787,15 +835,15 @@ function checkVerifiedFacts(
     });
   }
 
-  // Check certification years. Still index-based: certifications carry no
-  // reorder-prone protected fields beyond the year and no identity layer is
-  // defined for them yet (documented residual, review r3 scope).
+  // Check certification years — same association-based counterpart.
   if (patch.certifications) {
     patch.certifications = patch.certifications.map((cert, i) => {
-      const originalCert = cv.certifications[i];
-      if (!originalCert) return cert;
+      const assoc = associations.certifications[i];
+      const originalCert = assoc?.counterpart ?? null;
+      const cvIdx = assoc?.cvIndex ?? null;
+      if (!originalCert || cvIdx === null) return cert;
 
-      const yearFact = facts.find((f) => f.sourcePath === `certifications[${i}].year`);
+      const yearFact = facts.find((f) => f.sourcePath === `certifications[${cvIdx}].year`);
       if (yearFact && cert.year !== originalCert.year) {
         rejected.push({
           fact: yearFact,

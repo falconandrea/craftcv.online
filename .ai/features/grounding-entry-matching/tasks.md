@@ -6,7 +6,7 @@ Spec: [spec.md](spec.md). Each task is test-first; new tests go in `lib/ai/groun
 
 ## T1 — Certifications use the shared association (P1)
 
-Status: open
+Status: done
 
 - Associate certifications by identity and restore/report years from the matched entry only.
 - Cover reorder, removal, insertion, renamed title, duplicate titles, reorder plus a real year change.
