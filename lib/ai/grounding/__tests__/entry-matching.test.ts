@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { validatePatch } from "../validate-patch";
-import { defaultCVState, type CVState, type Certification, type ExperienceEntry } from "@/state/types";
+import { defaultCVState, type CVPatch, type CVState, type Certification, type ExperienceEntry } from "@/state/types";
 
 function makeCv(overrides: Partial<CVState>): CVState {
   return { ...defaultCVState, ...overrides };
@@ -39,9 +39,10 @@ describe("certification association (AC1)", () => {
     expect(report.rejectedVerifiedEdits).toEqual([]);
   });
 
-  it("matches by title when the issuer is reworded, and restores the year", () => {
-    const { cleanPatch } = run([certB, { title: "A", issuer: "X Inc.", year: "1999" }]);
+  it("matches by title when the issuer is reworded with the same or a blanked year", () => {
+    const { cleanPatch, report } = run([certB, { title: "A", issuer: "X Inc.", year: "" }]);
     expect(cleanPatch.certifications?.[1].year).toBe("2020");
+    expect(terms(report.flaggedInventions, "removed")).toEqual([]);
   });
 
   it("keeps duplicate titles with different years unflagged when reordered unchanged", () => {
@@ -278,5 +279,131 @@ describe("text, metrics and style follow the association (AC5, AC6)", () => {
     const weakened = { ...second, description: "• Responsible for the billing service" };
     const { report } = validatePatch({ experience: [weakened, first] }, cv);
     expect(report.styleWarnings.map((w) => w.original)).toEqual(["• Built the billing service"]);
+  });
+});
+
+describe("a single fallback candidate with different dates is a replacement (D2)", () => {
+  const degree = { degree: "BSc", institution: "Udine", location: "Udine", year: "2015" };
+  const course = { title: "Project Management", issuer: "Coursera", year: "2019" };
+
+  it("keeps the proposed values of a new role at the same company", () => {
+    const lead = { ...newRole, startDate: "2022-03" };
+    const current = { ...oldRole, endDate: null };
+    const { cleanPatch, report } = validatePatch({ experience: [lead] }, makeCv({ experience: [current] }));
+    expect(cleanPatch.experience).toEqual([lead]);
+    expect(report.rejectedVerifiedEdits).toEqual([]);
+    expect(terms(report.flaggedInventions, "removed")).toEqual(["Developer @ Acme"]);
+    expect(terms(report.flaggedInventions, "added-entry")).toEqual(["Lead @ Acme"]);
+  });
+
+  it("does the same for a new degree and a same-titled certification", () => {
+    const msc = { ...degree, degree: "MSc", location: "", year: "2018" };
+    const pmi = { title: "Project Management", issuer: "PMI", year: "2024" };
+    const { cleanPatch, report } = validatePatch(
+      { education: [msc], certifications: [pmi] },
+      makeCv({ education: [degree], certifications: [course] }),
+    );
+    expect(cleanPatch.education).toEqual([msc]);
+    expect(cleanPatch.certifications).toEqual([pmi]);
+    expect(report.rejectedVerifiedEdits).toEqual([]);
+    expect(terms(report.flaggedInventions, "removed")).toEqual(["BSc @ Udine", "Project Management"]);
+  });
+
+  it.each([
+    ["the same dates", { startDate: "2020-01", endDate: "2021-12" }],
+    ["blanked dates", { startDate: "", endDate: null }],
+    ["only the start changed", { startDate: "2019-01", endDate: "2021-12" }],
+    ["only the end changed", { startDate: "2020-01", endDate: "2023-12" }],
+  ])("still treats a reworded role with %s as the same entry", (_, dates) => {
+    const reworded = { ...oldRole, role: "Software Developer", location: "", ...dates };
+    const { cleanPatch, report } = validatePatch({ experience: [reworded] }, makeCv({ experience: [oldRole] }));
+    expect(cleanPatch.experience?.[0]).toMatchObject({ startDate: "2020-01", endDate: "2021-12", location: "Rome" });
+    expect(terms(report.flaggedInventions, "removed")).toEqual([]);
+  });
+});
+
+describe("numbers from the model", () => {
+  const degree = { degree: "BSc", institution: "Udine", location: "", year: "2021" };
+  const cert = { title: "A", issuer: "X", year: "2021" };
+  const asPatch = (value: unknown) => value as CVPatch;
+
+  it("treats a numeric year as the same value as its text", () => {
+    const { cleanPatch, report } = validatePatch(
+      asPatch({ education: [{ ...degree, year: 2021 }], certifications: [{ ...cert, year: 2021 }] }),
+      makeCv({ education: [degree], certifications: [cert] }),
+    );
+    expect(cleanPatch).toEqual({ education: [degree], certifications: [cert] });
+    expect(report.rejectedVerifiedEdits).toEqual([]);
+    expect(report.flaggedInventions).toEqual([]);
+  });
+
+  it("accepts a numeric end date, title, role and company without losing the proposal", () => {
+    const current = { ...oldRole, endDate: null };
+    const { cleanPatch, report } = validatePatch(
+      asPatch({
+        experience: [{ ...current, endDate: 2025 }, { ...newRole, role: 7, company: 42 }],
+        certifications: [{ title: 365, issuer: "X" }],
+      }),
+      makeCv({ experience: [current] }),
+    );
+    expect(cleanPatch.experience?.[0].endDate).toBe("2025");
+    expect(cleanPatch.certifications?.[0].title).toBe("365");
+    expect(terms(report.flaggedInventions, "added-value")).toEqual(["2025"]);
+  });
+});
+
+describe("removed entries that share a label or lack a part of it", () => {
+  const project = { name: "P", role: "Author", link: "", description: "• One" };
+
+  it("identifies neither of two entries with the same label", () => {
+    const { report } = validatePatch(
+      { projects: [{ ...project, description: "• Two, reworded" }] },
+      makeCv({ projects: [project, { ...project, description: "• Two" }] }),
+    );
+    expect(terms(report.flaggedInventions, "removed")).toEqual(["P"]);
+    expect(report.flaggedInventions[0].removedEntry).toBeUndefined();
+  });
+
+  it.each([
+    [{ ...oldRole, company: "" }, "Developer"],
+    [{ ...oldRole, role: "" }, "Acme"],
+    [{ ...oldRole, role: "", company: "" }, "Untitled entry"],
+  ])("labels %j without a dangling separator", (entry, label) => {
+    const { report } = validatePatch({ experience: [] }, makeCv({ experience: [entry] }));
+    expect(terms(report.flaggedInventions, "removed")).toEqual([label]);
+  });
+});
+
+describe("association guards", () => {
+  it("drops an ambiguous certifications section", () => {
+    const renewals = [certA, { ...certA, year: "2023" }];
+    const { cleanPatch, report } = validatePatch(
+      { certifications: [{ ...certA, year: "2030" }, { ...certA, year: "2031" }, { ...certA, year: "2032" }].reverse() },
+      makeCv({ certifications: renewals }),
+    );
+    expect(cleanPatch.certifications).toBeUndefined();
+    expect(terms(report.flaggedInventions, "association")).toEqual(["certifications"]);
+  });
+
+  it("compares an added experience's metrics with the whole CV", () => {
+    const added = { ...newRole, company: "Gamma", description: "• Cut costs by 30%" };
+    const { report } = validatePatch(
+      { experience: [oldRole, added] },
+      makeCv({ summary: "Cut costs by 30%", experience: [oldRole] }),
+    );
+    expect(report.needsVerification).toEqual([]);
+  });
+
+  it("recognises reordered, unchanged stints whose locations were blanked", () => {
+    const stints = [
+      { ...oldRole, description: "• One" },
+      { ...oldRole, location: "Turin", description: "• Two" },
+    ];
+    const { cleanPatch, report } = validatePatch(
+      { experience: [{ ...stints[1], location: "" }, { ...stints[0], location: "" }] },
+      makeCv({ experience: stints }),
+    );
+    expect(cleanPatch.experience).toEqual([stints[1], stints[0]]);
+    expect(report.flaggedInventions).toEqual([]);
   });
 });

@@ -22,7 +22,7 @@ A protected value is never moved onto another entry, and a change the validator 
 
 1. **One association per section** (experience, education, certifications, projects), shared by location restore, date/year protection, text, metric and style checks. No check pairs entries by array position.
 2. **Identity:** experience and education as today; certifications title+issuer, then title; projects name+role, then name.
-3. **Claims:** a full-identity match always beats a fallback match (company, institution, title or name only). Two fallback claims on one CV entry that protected values cannot separate: neither is associated.
+3. **Claims:** a full-identity match always beats a fallback match (company, institution, title or name only). Two fallback claims on one CV entry that protected values cannot separate: neither is associated. A lone fallback candidate is not claimed when both sides state dates/year and every such pair differs: that is a replacement (D2), so the proposed values are kept and both "removed" and "new" lines appear.
 4. **Matched entry:** existing values are restored as today.
 5. **Unmatched patch entry** (new or renamed): kept as proposed and flagged. Its text is scanned; its metrics are compared with all metrics in the CV. Existing company/role flags stay.
 6. **Unmatched CV entry** in a returned section: flagged as removed, not put back.
@@ -50,7 +50,7 @@ Flags of 5–7 are entries in `flaggedInventions` with their own category, so ro
 ## Decisions (user, 2026-12-25)
 
 - **D1 — New flags use a neutral "CHECK" badge** in the report and diff modal, not counted in the unsupported-additions telemetry: a job the user asked to end must not read as invented.
-- **D2 — A rename with changed dates is flagged, not restored:** it cannot be told apart from a replacement. This includes a renamed certification, whose year is restored by position today.
+- **D2 — A rename with changed dates is flagged, not restored:** it cannot be told apart from a replacement. This includes a renamed certification, whose year is restored by position today. It applies to every section, fallback matches included: the cost is that a reworded role with reformatted dates shows as removed + new, while blanked dates, or only one of start/end changed, are still restored.
 - **D3 — Removed entries are flagged.** They are silent today.
 
 ## Acceptance criteria
@@ -78,3 +78,4 @@ In both cases this PR updates `docs/AI_PROMPTS.md` (the "Date/year comparisons s
 - Added values are flagged, not blocked: the user may have asked for them.
 - Additions are flagged in all four sections, not only experience and projects.
 - A translated CV whose institutions or companies change name will show extra CHECK flags.
+- Known limit: an entry with a blank company, institution, title or name has no identity to match on; reworded, it shows as removed + new.

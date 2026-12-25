@@ -21,7 +21,6 @@ import type {
 } from "./types";
 import { extractVerifiedFacts } from "./verified-facts";
 import { buildVocabulary, isInVocabulary } from "./vocabulary";
-import { entryKey } from "./removed-entries";
 
 // ─── Entity extraction heuristic ────────────────────────────────────────
 
@@ -352,7 +351,7 @@ interface ItemWithLocation {
  * two entries (explicit no-assignment rule for ambiguous cases).
  */
 function normalizedIdentityKey(parts: Array<string | null | undefined>): string {
-  const normalized = parts.map((part) => (part ?? "").trim().toLowerCase().replace(/\s+/g, " "));
+  const normalized = parts.map((part) => String(part ?? "").trim().toLowerCase().replace(/\s+/g, " "));
   return normalized.every((part) => part.length > 0) ? normalized.join(" | ") : "";
 }
 
@@ -386,9 +385,9 @@ const CERTIFICATION_KEY_LAYERS: Array<(c: Certification) => string> = [
 ];
 
 /** Protected values used as corroborating (never sufficient) evidence. */
-const EXPERIENCE_PROTECTED_VALUES = (e: ExperienceEntry): string[] => [e.startDate, e.endDate ?? ""];
-const EDUCATION_PROTECTED_VALUES = (e: Education): string[] => [e.year];
-const CERTIFICATION_PROTECTED_VALUES = (c: Certification): string[] => [c.year ?? ""];
+const EXPERIENCE_PROTECTED_VALUES = (e: ExperienceEntry): string[] => [String(e.startDate ?? ""), String(e.endDate ?? "")];
+const EDUCATION_PROTECTED_VALUES = (e: Education): string[] => [String(e.year ?? "")];
+const CERTIFICATION_PROTECTED_VALUES = (c: Certification): string[] => [String(c.year ?? "")];
 
 const PROJECT_KEY_LAYERS: Array<(p: Project) => string> = [
   (p) => normalizedIdentityKey([p.name, p.role]),
@@ -422,8 +421,12 @@ interface SectionAssociation<T> {
  * the SAME CV entry.
  *
  * Procedure:
- * 1. Candidates come from stable identity layers only (no patch dates).
- * 2. One candidate → associate. Several candidates (duplicate identities):
+ * 0. An entry repeated unchanged and unique on both sides is pinned to it.
+ * 1. Candidates for the others come from stable identity layers (no patch dates).
+ * Steps 2-3 run twice: for full-identity matches first, then for fallback
+ * (company, institution, title or name only) matches on what is left.
+ * 2. One candidate → associate, unless it is a fallback match whose protected
+ *    values all differ. Several candidates (duplicate identities):
  *    - date agreement AND index agreement on the same candidate → associate
  *      (strongest corroboration);
  *    - index agreement only (dates match no candidate) → associate the
@@ -433,6 +436,7 @@ interface SectionAssociation<T> {
  * 3. One-to-one enforcement: when several items claim the same CV entry, the
  *    higher-evidence claim wins; losers re-evaluate on the remaining
  *    candidates (none left → treated as a new entry, inheriting nothing).
+ *    Rival fallback claims are settled by protected values only.
  * 4. Ambiguous items are safe only when every candidate carries identical
  *    protected values that the patch also matches (restores would be no-ops).
  *    Otherwise the section is flagged unsafe and must be held for review.
@@ -495,6 +499,15 @@ function associateEntries<T extends object>(
     return protectedValuesOf(cvItem).every((v, k) => v === values[k]);
   };
 
+  // True when both sides state at least one protected value and none agrees.
+  const contradicts = (i: number, cvItem: T): boolean => {
+    const values = protectedValuesOf(patchItems[i]);
+    const pairs = protectedValuesOf(cvItem)
+      .map((value, k) => [value.trim(), values[k].trim()])
+      .filter(([before, after]) => before && after);
+    return pairs.length > 0 && pairs.every(([before, after]) => before !== after);
+  };
+
   for (const fallback of [false, true]) {
     // Phase 2: tentative per-item assignment with evidence tiers, over the
     // candidates earlier rounds left unclaimed.
@@ -507,6 +520,9 @@ function associateEntries<T extends object>(
       const cands = candidatesFor[i];
       if (cands.length === 0) return;
       if (cands.length === 1) {
+        // A lone fallback candidate whose dates/year all differ is a
+        // replacement, not a rename: nothing is carried over to it.
+        if (fallback && contradicts(i, cands[0].item)) return;
         tentative.push({ i, cvIdx: cands[0].idx, tier: 1 });
         return;
       }
@@ -637,6 +653,7 @@ function restoreBlankedItemLocations<T extends ItemWithLocation>(
     return item;
   });
 }
+
 /**
  * A renamed entry has no counterpart. When exactly one patch item and one CV
  * entry are left over and their dates/year are identical, its blanked location
@@ -740,6 +757,21 @@ function removeDestructiveChanges(cleanPatch: CVPatch, cv: CVState, associations
 }
 
 /**
+ * Models sometimes return `year: 2021` or a numeric title. Entry fields are
+ * text, so numbers become strings before any comparison or apply.
+ */
+function stringifyNumbers(patch: CVPatch): void {
+  const fix = <T extends object>(items: T[]): T[] =>
+    items.map((item) => Object.fromEntries(
+      Object.entries(item).map(([key, value]) => [key, typeof value === "number" ? String(value) : value]),
+    ) as T);
+  if (patch.experience) patch.experience = fix(patch.experience);
+  if (patch.education) patch.education = fix(patch.education);
+  if (patch.projects) patch.projects = fix(patch.projects);
+  if (patch.certifications) patch.certifications = fix(patch.certifications);
+}
+
+/**
  * Validates a proposed CV patch against the original CV.
  * Returns a clean patch (with protected date/year changes restored) and a grounding report.
  */
@@ -753,6 +785,7 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
   const styleWarnings: StyleWarning[] = [];
 
   const cleanPatch: CVPatch = { ...patch };
+  stringifyNumbers(cleanPatch);
 
   // ─── Entry association (review r3/r4) ────────────────────────────
   // One identity-based ONE-TO-ONE patch→CV mapping per section, shared by
@@ -787,35 +820,20 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
     projects: projectAssociation.associations,
   };
 
-  if (experienceAssociation.unsafe) {
-    console.warn("[AI Grounding] Discarding experience: ambiguous entry association could corrupt protected facts.");
-    delete cleanPatch.experience;
-    associations.experience = [];
+  const unsafeSections = [
+    ["experience", experienceAssociation.unsafe],
+    ["education", educationAssociation.unsafe],
+    ["certifications", certificationAssociation.unsafe],
+  ] as const;
+  for (const [section, unsafe] of unsafeSections) {
+    if (!unsafe) continue;
+    console.warn(`[AI Grounding] Discarding ${section}: ambiguous entry association could corrupt protected facts.`);
+    delete cleanPatch[section];
+    associations[section] = [];
     flaggedInventions.push({
-      term: "experience",
+      term: section,
       category: "association",
-      message: 'Changes to "experience" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.',
-    });
-  }
-  if (educationAssociation.unsafe) {
-    console.warn("[AI Grounding] Discarding education: ambiguous entry association could corrupt protected facts.");
-    delete cleanPatch.education;
-    associations.education = [];
-    flaggedInventions.push({
-      term: "education",
-      category: "association",
-      message: 'Changes to "education" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.',
-    });
-  }
-
-  if (certificationAssociation.unsafe) {
-    console.warn("[AI Grounding] Discarding certifications: ambiguous entry association could corrupt protected facts.");
-    delete cleanPatch.certifications;
-    associations.certifications = [];
-    flaggedInventions.push({
-      term: "certifications",
-      category: "association",
-      message: 'Changes to "certifications" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.',
+      message: `Changes to "${section}" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.`,
     });
   }
 
@@ -950,6 +968,11 @@ function checkVerifiedFacts(
   }
 }
 
+/** "Role @ Company", without a dangling separator when a part is blank. */
+function entryLabel(...parts: Array<string | undefined>): string {
+  return parts.map((part) => part?.trim()).filter(Boolean).join(" @ ") || "Untitled entry";
+}
+
 /** Flags entries the proposal adds or drops, and values the CV did not have. */
 function checkEntries(
   patch: CVPatch,
@@ -980,8 +1003,9 @@ function checkEntries(
         return;
       }
       const before = valuesOf(original);
-      valuesOf(item).forEach(([what, value], k) => {
-        if (before[k][1]?.trim() || !value?.trim()) return;
+      valuesOf(item).forEach(([what, raw], k) => {
+        const value = String(raw ?? "");
+        if (String(before[k][1] ?? "").trim() || !value.trim()) return;
         // "Present" and the like do not end a job.
         if (what === "End date" && !/\d/.test(value)) return;
         added.push({
@@ -992,10 +1016,11 @@ function checkEntries(
       });
     });
 
-    const keys = cvItems.map(entryKey);
+    const labels = cvItems.map((item) => label(item).toLowerCase());
     cvItems.forEach((item, idx) => {
       if (matches.some((match) => match.cvIndex === idx)) return;
-      const identifiable = keys.indexOf(keys[idx]) === keys.lastIndexOf(keys[idx]);
+      // Entries sharing a label cannot be told apart on screen: tag neither.
+      const identifiable = labels.indexOf(labels[idx]) === labels.lastIndexOf(labels[idx]);
       removed.push({
         term: label(item),
         category: "removed",
@@ -1006,15 +1031,15 @@ function checkEntries(
   };
 
   section("experience", patch.experience, cv.experience, associations.experience,
-    (e) => `${e.role} @ ${e.company}`,
+    (e) => entryLabel(e.role, e.company),
     (e) => [["Start date", e.startDate], ["End date", e.endDate]]);
   section("education", patch.education, cv.education, associations.education,
-    (e) => `${e.degree} @ ${e.institution}`,
+    (e) => entryLabel(e.degree, e.institution),
     (e) => [["Year", e.year]]);
   section("projects", patch.projects, cv.projects, associations.projects,
-    (p) => p.name, () => []);
+    (p) => entryLabel(p.name), () => []);
   section("certifications", patch.certifications, cv.certifications, associations.certifications,
-    (c) => c.title,
+    (c) => entryLabel(c.title),
     (c) => [["Year", c.year]]);
 
   return { removed, added };
