@@ -226,7 +226,7 @@ export default function Home() {
             <h2 className="text-4xl md:text-5xl font-bold mb-6">Saved in your browser. Shared for AI when you choose.</h2>
             <div className="space-y-4 text-zinc-400 text-lg max-w-3xl leading-relaxed">
               <p>Your editor data is saved in your browser. Export it as JSON to keep a copy, and download your CV as a PDF. No account required.</p>
-              <p>When you use AI features or the ATS analyzer, content is sent through our server to an external AI provider. AI Optimize masks the structured name, email, phone and profile-link fields; identifiers in free text or chat may still be sent. PDF import and ATS analysis send extracted text without that masking.</p>
+              <p>When you use AI features, including the ATS analyzer&apos;s AI review, content is sent through our server to an external AI provider. The analyzer&apos;s rule-based check uploads your PDF to our server but sends nothing to an AI provider. AI Optimize masks the structured name, email, phone and profile-link fields; identifiers in free text or chat may still be sent. PDF import and the ATS AI review send extracted text without that masking.</p>
               <p>We use Google Analytics via GTM and Microsoft Clarity for analytics and session recording, with CookieYes for consent management.</p>
               <Link href="/privacy" className="inline-block text-[#00f0ff] underline underline-offset-4">Read the privacy policy</Link>
             </div>

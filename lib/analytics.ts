@@ -3,7 +3,7 @@ export type AnalyticsEvent =
   | { name: "resume_import_completed"; import_source: "pdf" | "json" }
   | {
       name: "ats_analysis_completed";
-      ai_status: "available" | "unavailable";
+      ai_status: "available" | "unavailable" | "not_requested";
       job_description_used: boolean;
     }
   | {

@@ -117,10 +117,19 @@ from outside the document is today's date, used to close a range marked
 
 ## API contract
 
-`POST /api/ai/analyze-ats` (multipart: `pdf`, optional `jobDescription`)
+`POST /api/ai/analyze-ats` (multipart: `pdf`, optional `jobDescription`, optional `mode`)
 
 - 5 MB max, PDF only; 10 requests / 10 minutes per client (`lib/rate-limit.ts`,
   per-process — move to a shared store if the deployment ever scales out).
+  Rule-based and full requests share this quota, checked before the body is read.
+- `mode` accepts only `rules`. Any other value, a file or a repeated field is a
+  400 with no provider call and no counter, so a mistyped value never sends data to the AI.
+- With `mode=rules` the PDF is uploaded and parsed as usual, but nothing is sent
+  to the AI provider, even if `jobDescription` is posted. The response is only
+  `{ aiRequested: false, deterministicChecks, lintScore }`; responses without
+  `mode` carry no `aiRequested` field.
+- Counters: `ats_lint_checks` counts every parsed request, `ats_tests` only
+  completed full analyses, `jd_analyze` only successful keyword scans.
 - Deterministic checks run on the **full** extracted text; only the LLM prompt
   is truncated (15k chars for the CV, 8k for the job description).
 - The AI layer is best effort. On failure the route still returns

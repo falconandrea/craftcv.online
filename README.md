@@ -4,7 +4,7 @@ Build and tailor your CV for free, without an account: AI Optimize checks its su
 
 **Live**: https://craftcv.online
 
-> **Privacy**: Local-first. Editor data is stored in your browser. AI features and ATS analysis send content through the server to an external provider; see the privacy details below.
+> **Privacy**: Local-first. Editor data is stored in your browser. AI features, including the ATS AI review, send content through the server to an external provider; see the privacy details below.
 
 ---
 
@@ -17,7 +17,7 @@ Build and tailor your CV for free, without an account: AI Optimize checks its su
 - **Export/Import**: Save your progress as a JSON file and resume anytime.
 - **PDF Generation**: High-quality, selectable text PDF output.
 - **Mobile Friendly**: Responsive design for editing on the go.
-- **ATS CV Check**: Check extracted PDF text and the filename with 16 deterministic lint rules (contacts, bullet quality, structure) and, when AI keyword extraction is available, a keyword gap analysis against a supplied job description. The lint score is weighted — a warning is half credit and the two optional checks never lower it — and it stays separate from the AI score instead of being averaged into one number. Rules and scoring: [`docs/ATS_RULES.md`](./docs/ATS_RULES.md).
+- **ATS CV Check**: Check extracted PDF text and the filename with 16 deterministic lint rules (contacts, bullet quality, structure) and, when AI keyword extraction is available, a keyword gap analysis against a supplied job description. The lint score is weighted — a warning is half credit and the two optional checks never lower it — and it stays separate from the AI score instead of being averaged into one number. You can run the rule-based check on its own: the PDF is still uploaded to the server for text extraction, but nothing is sent to an AI provider. Rules and scoring: [`docs/ATS_RULES.md`](./docs/ATS_RULES.md).
 - **AI-Powered**:
   - Optimize your CV based on a Job Description (using LLMs like DeepSeek).
   - Keyword Gap Analysis against any job description.
@@ -148,8 +148,8 @@ Development uses explicit specifications, focused implementation, tests and revi
 ## Privacy and processing
 
 - Editor CV data is persisted in browser local storage; JSON export provides a portable backup. There is no central database of user CVs.
-- AI features and ATS analysis send content through the server to the configured external AI provider. AI Optimize masks structured name, email, phone and profile-link fields; free-text CV content and chat messages may still contain identifiers.
-- PDF import and ATS analysis send extracted PDF text without PII masking. TL;DR generation sends the selected entry title, role, description and language without masking. Grounding checks described above apply to AI Optimize, not every AI feature.
+- AI features, including the ATS AI review, send content through the server to the configured external AI provider. The ATS rule-based check uploads the PDF to the server for text extraction but sends nothing to an AI provider. AI Optimize masks structured name, email, phone and profile-link fields; free-text CV content and chat messages may still contain identifiers.
+- PDF import and the ATS AI review send extracted PDF text without PII masking. TL;DR generation sends the selected entry title, role, description and language without masking. Grounding checks described above apply to AI Optimize, not every AI feature.
 - The site uses Google Analytics via GTM, Microsoft Clarity for session recording and CookieYes for consent management. Aggregate usage/token counters are persisted server-side in JSON files.
 - See the [privacy policy](https://craftcv.online/privacy) for processing details.
 

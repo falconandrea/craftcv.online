@@ -26,7 +26,7 @@ export default function AtsScorePage() {
             Check how ATS-friendly <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00ffd5] to-[#b8ff00]">your CV is</span>
           </h1>
           <p className="text-lg text-white/60 max-w-2xl mx-auto leading-relaxed">
-            Run 16 deterministic checks on structure, contact details, bullet quality and parsability. Add a job description to identify keyword gaps, with a separate AI review for additional feedback. No account required.
+            Run 16 deterministic checks on structure, contact details, bullet quality and parsability. Add a job description to identify keyword gaps, with a separate AI review for additional feedback, or run the rule-based checks alone without AI. No account required.
           </p>
         </div>
 
