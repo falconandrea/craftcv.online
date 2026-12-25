@@ -5,7 +5,6 @@
 
 ## Current Context
 - **Phase**: no feature in progress. [Brand signals](../features/brand-signals/spec.md) is released; the rest of Phase 1 is in the [positioning plan](../features/online-positioning/plan.md). New ideas stay research notes until the user selects them.
-- **Repo showcase** (`docs/repo-showcase`, pending review): [spec](../features/repo-showcase/spec.md) implemented (README, architecture, contributing, changelog). Demo GIF, tag, social preview and issues remain open.
 - **Branch**: `perf/home-lcp`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
