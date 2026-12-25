@@ -22,7 +22,7 @@ A protected value is never moved onto another entry, and a change the validator 
 
 1. **One association per section** (experience, education, certifications, projects), shared by location restore, date/year protection, text, metric and style checks. No check pairs entries by array position.
 2. **Identity:** experience and education as today; certifications title+issuer, then title; projects name+role, then name.
-3. **Claims:** a full-identity match always beats a fallback match (company, institution, title or name only). Two fallback claims on one CV entry that protected values cannot separate: neither is associated. A lone fallback candidate is not claimed when both sides state dates/year and every such pair differs: that is a replacement (D2), so the proposed values are kept and both "removed" and "new" lines appear.
+3. **Claims:** a full-identity match always beats a fallback match (company, institution, title or name only). Two fallback claims on one CV entry that protected values cannot separate: neither is associated. A fallback match is not claimed when every candidate differs from it, that is when both sides state dates/year and every such pair differs: that is a replacement (D2), so the proposed values are kept and both "removed" and "new" lines appear.
 4. **Matched entry:** existing values are restored as today.
 5. **Unmatched patch entry** (new or renamed): kept as proposed and flagged. Its text is scanned; its metrics are compared with all metrics in the CV. Existing company/role flags stay.
 6. **Unmatched CV entry** in a returned section: flagged as removed, not put back.
@@ -79,3 +79,6 @@ In both cases this PR updates `docs/AI_PROMPTS.md` (the "Date/year comparisons s
 - Additions are flagged in all four sections, not only experience and projects.
 - A translated CV whose institutions or companies change name will show extra CHECK flags.
 - Known limit: an entry with a blank company, institution, title or name has no identity to match on; reworded, it shows as removed + new.
+- Known limit: merged roles (Developer 2015–2017 and Senior 2018–2020 proposed as one Lead 2015–2020) are cut back to 2015–2017; the blocked date and the removed role are reported.
+- Known limit: a new entry can inherit a removed entry's location when their dates/year are identical and its own location is blank.
+- Known limit: a numeric year already stored in the CV (2015 against "2015") shows a harmless PROTECTED line.

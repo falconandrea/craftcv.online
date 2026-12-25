@@ -407,3 +407,40 @@ describe("association guards", () => {
     expect(report.flaggedInventions).toEqual([]);
   });
 });
+
+describe("a replacement with several fallback candidates (D2)", () => {
+  const developer = { ...oldRole, startDate: "2015-01", endDate: "2017-12" };
+  const senior = { ...oldRole, role: "Senior", startDate: "2018-01", endDate: "2020-12" };
+  const cto = { ...newRole, role: "CTO" };
+  const cv = makeCv({ experience: [developer, senior] });
+
+  it.each([
+    ["one new role", [cto]],
+    ["two new roles", [cto, { ...newRole, role: "VP", startDate: "2021-01" }]],
+  ])("carries no dates or location over to %s", (_, experience) => {
+    const { cleanPatch, report } = validatePatch({ experience }, cv);
+    expect(cleanPatch.experience).toEqual(experience);
+    expect(report.rejectedVerifiedEdits).toEqual([]);
+    expect(terms(report.flaggedInventions, "removed")).toEqual(["Developer @ Acme", "Senior @ Acme"]);
+  });
+
+  it("does the same for a new degree at an institution with two", () => {
+    const bsc = { degree: "BSc", institution: "Udine", location: "Udine", year: "2015" };
+    const msc = { ...bsc, degree: "MSc", year: "2017" };
+    const phd = { ...bsc, degree: "PhD", location: "", year: "2024" };
+    const { cleanPatch, report } = validatePatch({ education: [phd] }, makeCv({ education: [bsc, msc] }));
+    expect(cleanPatch.education).toEqual([phd]);
+    expect(report.rejectedVerifiedEdits).toEqual([]);
+    expect(terms(report.flaggedInventions, "removed")).toEqual(["BSc @ Udine", "MSc @ Udine"]);
+  });
+
+  it("still discards the section when two renamed roles swap dates", () => {
+    const experience = [
+      { ...senior, role: "Lead" },
+      { ...developer, role: "Engineer" },
+    ];
+    const { cleanPatch, report } = validatePatch({ experience }, cv);
+    expect(cleanPatch.experience).toBeUndefined();
+    expect(terms(report.flaggedInventions, "association")).toEqual(["experience"]);
+  });
+});

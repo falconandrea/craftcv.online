@@ -425,8 +425,9 @@ interface SectionAssociation<T> {
  * 1. Candidates for the others come from stable identity layers (no patch dates).
  * Steps 2-3 run twice: for full-identity matches first, then for fallback
  * (company, institution, title or name only) matches on what is left.
- * 2. One candidate → associate, unless it is a fallback match whose protected
- *    values all differ. Several candidates (duplicate identities):
+ * 2. A fallback match whose every candidate has differing protected values is
+ *    a new entry. Otherwise one candidate → associate. Several candidates
+ *    (duplicate identities):
  *    - date agreement AND index agreement on the same candidate → associate
  *      (strongest corroboration);
  *    - index agreement only (dates match no candidate) → associate the
@@ -519,10 +520,13 @@ function associateEntries<T extends object>(
       candidatesFor[i] = candidatesFor[i].filter((c) => !claimed.has(c.idx));
       const cands = candidatesFor[i];
       if (cands.length === 0) return;
+      // A fallback match whose every candidate has other dates/year is a
+      // replacement, not a rename: nothing is carried over to it.
+      if (fallback && cands.every((c) => contradicts(i, c.item))) {
+        candidatesFor[i] = [];
+        return;
+      }
       if (cands.length === 1) {
-        // A lone fallback candidate whose dates/year all differ is a
-        // replacement, not a rename: nothing is carried over to it.
-        if (fallback && contradicts(i, cands[0].item)) return;
         tentative.push({ i, cvIdx: cands[0].idx, tier: 1 });
         return;
       }
