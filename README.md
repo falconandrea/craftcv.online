@@ -13,7 +13,7 @@ Build and tailor your CV for free, without an account: AI Optimize checks its su
 
 ## Why
 
-Ask a language model to improve a CV and it may add a percentage or a skill you never had. In AI Optimize, code checks the proposed changes against your CV before you see it. Existing experience dates and education and certification years are restored when the changed entry can be matched to the original. Skills and terms that look new are flagged, as are detected new metrics, which you have to confirm before applying. Nothing changes until you apply it.
+Ask a language model to improve a CV and it may add a percentage or a skill you never had. In AI Optimize, code checks the proposed changes against your CV before you see them. Existing experience dates and education and certification years are restored when the changed entry can be matched to the original. Skills and terms that look new are flagged, as are detected new metrics, which you have to confirm before applying. Nothing changes until you apply it.
 
 These are heuristics. They miss things (added entries are not reliably checked), they do not verify your career history, and they cover AI Optimize only. Read [the grounding code](./lib/ai/grounding/validate-patch.ts) or [how it fits together](./docs/ARCHITECTURE.md#grounding-checks).
 
