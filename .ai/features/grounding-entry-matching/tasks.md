@@ -49,7 +49,7 @@ Verify: `npx vitest run lib/ai/grounding`. Criteria: AC5, AC6.
 
 ## T5 — Docs and done gate
 
-Status: open
+Status: done
 Depends on: T1–T4
 
 - Update the docs per "Docs alignment with PR #31", checking first whether that PR has merged.
@@ -57,3 +57,5 @@ Depends on: T1–T4
 
 Affected: `docs/AI_PROMPTS.md`, `docs/ARCHITECTURE.md` (conditional), `.ai/memory/progress.md`.
 Verify: command results reported as they come out. Criteria: AC9.
+
+Results: `npm run check` 865 tests passed; react-doctor (`--scope changed`) no issues; diff modal checked in Chrome at 1280 and 360 px with a stubbed response. PR #31 not merged, so `docs/ARCHITECTURE.md` is untouched. Not verified: live model, `next build`.
