@@ -20,7 +20,7 @@
 - **Review 2026-12-11 proposals** (not scheduled): "duplicate per application" and "ATS check without the AI provider". See [review](../../docs/review-2026-12-11.md#feature-da-valutare).
 
 ## Known Limits
-- **Grounding**: certification years use index matching, fully renamed entries cannot be associated, and verb recognition is heuristic.
+- **Grounding**: a renamed company, institution or title with changed dates/year is flagged, not restored; project names and roles are not scanned for invented terms; verb recognition is heuristic. Entry matching ([spec](../features/grounding-entry-matching/spec.md)) has not been tried against a live model.
 - **Optimize parsing**: it parses only when the stop reason is `stop` and the text is nonempty and not refused. Endpoints that omit completion metadata need an adapter.
 - **Per-process state**: rate limits and the stats queue live in one process (single container). Multiple replicas would need a shared store.
 - **Keyword matching**: keywords match on non-word-character boundaries, so "ASP.NET" no longer counts as ".NET" (since 2026-12-08).
