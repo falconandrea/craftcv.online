@@ -4,7 +4,7 @@ import { safeErrorMetadata } from "@/lib/ai/providers/types";
 import type { CVPatch, CVState } from "@/state/types";
 import { incrementCounter, addToCounter } from "@/lib/stats";
 import { validatePatch } from "@/lib/ai/grounding/validate-patch";
-import { hasGroundingFlags } from "@/lib/ai/grounding/types";
+import { hasGroundingFlags, isCheckFlag } from "@/lib/ai/grounding/types";
 import type { GroundingReport, GroundingStatus } from "@/lib/ai/grounding/types";
 import { buildQuickReference, toPromptString } from "@/lib/cv/quick-reference";
 import { buildCvContext } from "@/lib/ai/context-selection";
@@ -197,7 +197,7 @@ export async function POST(req: NextRequest) {
     // Telemetry failure must not change a completed validation result.
     if (groundingReport && hasGroundingFlags(groundingReport)) {
       try {
-        if (groundingReport.flaggedInventions.length > 0) {
+        if (groundingReport.flaggedInventions.some((flag) => !isCheckFlag(flag))) {
           await incrementCounter("grounding_unsupported_additions_flagged");
         }
         if (groundingReport.needsVerification.length > 0) {

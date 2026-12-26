@@ -8,13 +8,14 @@
  * 4. Selected passive-opener warnings (FR-12)
  */
 
-import type { CVState, CVPatch, ExperienceEntry, Education } from "@/state/types";
+import type { CVState, CVPatch, ExperienceEntry, Education, Certification, Project } from "@/state/types";
 import type {
   GroundingReport,
   FlaggedInvention,
   NeedsVerification,
   RejectedVerifiedEdit,
   StyleWarning,
+  EntrySection,
   VerifiedFact,
   VocabularyEntry,
 } from "./types";
@@ -350,7 +351,7 @@ interface ItemWithLocation {
  * two entries (explicit no-assignment rule for ambiguous cases).
  */
 function normalizedIdentityKey(parts: Array<string | null | undefined>): string {
-  const normalized = parts.map((part) => (part ?? "").trim().toLowerCase().replace(/\s+/g, " "));
+  const normalized = parts.map((part) => String(part ?? "").trim().toLowerCase().replace(/\s+/g, " "));
   return normalized.every((part) => part.length > 0) ? normalized.join(" | ") : "";
 }
 
@@ -378,9 +379,30 @@ const EDUCATION_KEY_LAYERS: Array<(e: Education) => string> = [
   (e) => normalizedIdentityKey([e.institution]),
 ];
 
+const CERTIFICATION_KEY_LAYERS: Array<(c: Certification) => string> = [
+  (c) => normalizedIdentityKey([c.title, c.issuer]),
+  (c) => normalizedIdentityKey([c.title]),
+];
+
 /** Protected values used as corroborating (never sufficient) evidence. */
-const EXPERIENCE_PROTECTED_VALUES = (e: ExperienceEntry): string[] => [e.startDate, e.endDate ?? ""];
-const EDUCATION_PROTECTED_VALUES = (e: Education): string[] => [e.year];
+const EXPERIENCE_PROTECTED_VALUES = (e: ExperienceEntry): string[] => [String(e.startDate ?? ""), String(e.endDate ?? "")];
+const EDUCATION_PROTECTED_VALUES = (e: Education): string[] => [String(e.year ?? "")];
+const CERTIFICATION_PROTECTED_VALUES = (c: Certification): string[] => [String(c.year ?? "")];
+
+const PROJECT_KEY_LAYERS: Array<(p: Project) => string> = [
+  (p) => normalizedIdentityKey([p.name, p.role]),
+  (p) => normalizedIdentityKey([p.name]),
+];
+const PROJECT_PROTECTED_VALUES = (): string[] => [];
+
+/** True when a patch item repeats a CV item; a blanked location still counts. */
+function isUnchangedEntry<T extends object>(patchItem: T, cvItem: T): boolean {
+  const patch = patchItem as Record<string, unknown>;
+  const current = cvItem as Record<string, unknown>;
+  return [...new Set([...Object.keys(patch), ...Object.keys(current)])].every(
+    (key) => (patch[key] ?? "") === (current[key] ?? "") || (key === "location" && !patch[key]),
+  );
+}
 
 /** Result of associating one section's patch items with its CV items. */
 interface SectionAssociation<T> {
@@ -399,8 +421,13 @@ interface SectionAssociation<T> {
  * the SAME CV entry.
  *
  * Procedure:
- * 1. Candidates come from stable identity layers only (no patch dates).
- * 2. One candidate → associate. Several candidates (duplicate identities):
+ * 0. An entry repeated unchanged and unique on both sides is pinned to it.
+ * 1. Candidates for the others come from stable identity layers (no patch dates).
+ * Steps 2-3 run twice: for full-identity matches first, then for fallback
+ * (company, institution, title or name only) matches on what is left.
+ * 2. A fallback match whose every candidate has differing protected values is
+ *    a new entry. Otherwise one candidate → associate. Several candidates
+ *    (duplicate identities):
  *    - date agreement AND index agreement on the same candidate → associate
  *      (strongest corroboration);
  *    - index agreement only (dates match no candidate) → associate the
@@ -410,11 +437,12 @@ interface SectionAssociation<T> {
  * 3. One-to-one enforcement: when several items claim the same CV entry, the
  *    higher-evidence claim wins; losers re-evaluate on the remaining
  *    candidates (none left → treated as a new entry, inheriting nothing).
+ *    Rival fallback claims are settled by protected values only.
  * 4. Ambiguous items are safe only when every candidate carries identical
  *    protected values that the patch also matches (restores would be no-ops).
  *    Otherwise the section is flagged unsafe and must be held for review.
  */
-function associateEntries<T extends ItemWithLocation>(
+function associateEntries<T extends object>(
   patchItems: T[] | undefined,
   cvItems: T[],
   keyLayers: Array<(item: T) => string>,
@@ -423,67 +451,139 @@ function associateEntries<T extends ItemWithLocation>(
 ): SectionAssociation<T> {
   if (!patchItems) return { associations: [], unsafe: false };
 
+  // Phase 0: an entry repeated unchanged, and unique on both sides, keeps its
+  // counterpart: every restore on it is a no-op, however duplicated or
+  // incomplete its identity is.
+  const unchanged = patchItems.map((item) =>
+    cvItems.flatMap((cvItem, idx) => (isUnchangedEntry(item, cvItem) ? [idx] : [])),
+  );
+  const pinned = unchanged.map((matches) =>
+    matches.length === 1 && unchanged.filter((other) => other.includes(matches[0])).length === 1
+      ? matches[0]
+      : null,
+  );
+  const pinnedIdx = new Set(pinned);
+
   // Phase 1: candidates via stable identity layers (no patch dates involved).
-  const candidatesFor: Array<Array<{ item: T; idx: number }>> = patchItems.map((item) => {
+  const candidatesFor: Array<Array<{ item: T; idx: number }>> = patchItems.map((item, i) => {
+    const pin = pinned[i];
+    if (pin !== null) return [{ item: cvItems[pin], idx: pin }];
     for (const layer of keyLayers) {
       const key = layer(item);
       if (!key) continue;
       const matches = cvItems
         .map((cvItem, idx) => ({ item: cvItem, idx }))
-        .filter((m) => layer(m.item) === key);
+        .filter((m) => !pinnedIdx.has(m.idx) && layer(m.item) === key);
       if (matches.length > 0) return matches;
     }
     return [];
   });
 
-  // Phase 2: tentative per-item assignment with evidence tiers.
-  // tier 3 = date+index agreement, 2 = index only, 1 = unique identity match.
-  const ambiguousIdx = new Set<number>();
-  interface Tentative { cvIdx: number | null; tier: number }
-  const tentative: Tentative[] = patchItems.map((item, i): Tentative => {
-    const cands = candidatesFor[i];
-    if (cands.length === 0) return { cvIdx: null, tier: 0 };
-    if (cands.length === 1) return { cvIdx: cands[0].idx, tier: 1 };
-
-    const values = protectedValuesOf(item);
-    const valuesOf = (c: { item: T }): boolean =>
-      protectedValuesOf(c.item).every((v, k) => v === values[k]);
-    const byDate = cands.filter(valuesOf);
-    const byIndex = cands.filter((c) => c.idx === i);
-    const both = byDate.filter((c) => byIndex.some((x) => x.idx === c.idx));
-
-    if (both.length === 1) return { cvIdx: both[0].idx, tier: 3 };
-    if (byIndex.length === 1 && byDate.length === 0) return { cvIdx: byIndex[0].idx, tier: 2 };
-    // Date-only agreement, date-vs-index conflict, or no signal at all:
-    ambiguousIdx.add(i);
-    return { cvIdx: null, tier: 0 };
+  // Full-identity claims are resolved first, so a new or renamed entry that
+  // only shares a company, institution, title or name cannot take a CV entry
+  // from the item that matches it completely.
+  const isFallback = patchItems.map((item, i) => {
+    if (pinned[i] !== null) return false;
+    const key = keyLayers[0](item);
+    return !key || !cvItems.some((cvItem) => keyLayers[0](cvItem) === key);
   });
 
-  // Phase 3: one-to-one enforcement. Higher tier claims first; a loser
-  // re-evaluates on unclaimed candidates and may itself become ambiguous.
+  const ambiguousIdx = new Set<number>();
   const claimed = new Set<number>();
   const associations: Array<EntryAssociation<T>> = patchItems.map(() => ({ counterpart: null, cvIndex: null }));
-  const claimOrder = tentative
-    .map((t, i) => ({ t, i }))
-    .filter(({ t }) => t.cvIdx !== null)
-    .sort((a, b) => b.t.tier - a.t.tier || a.i - b.i);
-  for (const { t, i } of claimOrder) {
-    const cvIdx = t.cvIdx!;
-    if (!claimed.has(cvIdx)) {
-      claimed.add(cvIdx);
-      associations[i] = { counterpart: cvItems[cvIdx], cvIndex: cvIdx };
-      continue;
+  const claim = (i: number, cvIdx: number) => {
+    claimed.add(cvIdx);
+    associations[i] = { counterpart: cvItems[cvIdx], cvIndex: cvIdx };
+  };
+  const agrees = (i: number, cvItem: T): boolean => {
+    const values = protectedValuesOf(patchItems[i]);
+    return protectedValuesOf(cvItem).every((v, k) => v === values[k]);
+  };
+
+  // True when both sides state at least one protected value and none agrees.
+  const contradicts = (i: number, cvItem: T): boolean => {
+    const values = protectedValuesOf(patchItems[i]);
+    const pairs = protectedValuesOf(cvItem)
+      .map((value, k) => [value.trim(), values[k].trim()])
+      .filter(([before, after]) => before && after);
+    return pairs.length > 0 && pairs.every(([before, after]) => before !== after);
+  };
+
+  for (const fallback of [false, true]) {
+    // Phase 2: tentative per-item assignment with evidence tiers, over the
+    // candidates earlier rounds left unclaimed.
+    // tier 3 = date+index agreement, 2 = index only, 1 = unique identity match.
+    interface Tentative { i: number; cvIdx: number; tier: number }
+    const tentative: Tentative[] = [];
+    patchItems.forEach((_, i) => {
+      if (isFallback[i] !== fallback) return;
+      candidatesFor[i] = candidatesFor[i].filter((c) => !claimed.has(c.idx));
+      const cands = candidatesFor[i];
+      if (cands.length === 0) return;
+      // A fallback match whose every candidate has other dates/year is a
+      // replacement, not a rename: nothing is carried over to it.
+      if (fallback && cands.every((c) => contradicts(i, c.item))) {
+        candidatesFor[i] = [];
+        return;
+      }
+      if (cands.length === 1) {
+        tentative.push({ i, cvIdx: cands[0].idx, tier: 1 });
+        return;
+      }
+      const byDate = cands.filter((c) => agrees(i, c.item));
+      const byIndex = cands.filter((c) => c.idx === i);
+      const both = byDate.filter((c) => byIndex.some((x) => x.idx === c.idx));
+
+      if (both.length === 1) tentative.push({ i, cvIdx: both[0].idx, tier: 3 });
+      else if (byIndex.length === 1 && byDate.length === 0) tentative.push({ i, cvIdx: byIndex[0].idx, tier: 2 });
+      // Date-only agreement, date-vs-index conflict, or no signal at all:
+      else ambiguousIdx.add(i);
+    });
+
+    // Phase 3: one-to-one enforcement.
+    let claimants = tentative;
+    if (fallback) {
+      // Two fallback claims on one entry are settled by the protected values
+      // only; if they cannot separate them, neither is associated.
+      claimants = tentative.filter((t) => {
+        const rivals = tentative.filter((o) => o.cvIdx === t.cvIdx);
+        if (rivals.length === 1) return true;
+        const matching = rivals.filter((o) => agrees(o.i, cvItems[o.cvIdx]));
+        return matching.length === 1 && matching[0] === t;
+      });
     }
-    const remaining = candidatesFor[i].filter((c) => !claimed.has(c.idx));
-    if (remaining.length === 1) {
-      claimed.add(remaining[0].idx);
-      associations[i] = { counterpart: remaining[0].item, cvIndex: remaining[0].idx };
-    } else if (remaining.length > 1) {
-      console.warn(`[AI Grounding] Ambiguous ${section}[${i}]: multiple candidates after one-to-one resolution.`);
-      ambiguousIdx.add(i);
+    // Higher tier claims first, then matching protected values; a loser
+    // re-evaluates on unclaimed candidates and may itself become ambiguous.
+    const claimOrder = [...claimants].sort((a, b) =>
+      b.tier - a.tier ||
+      Number(agrees(b.i, cvItems[b.cvIdx])) - Number(agrees(a.i, cvItems[a.cvIdx])) ||
+      a.i - b.i);
+    for (const { i, cvIdx } of claimOrder) {
+      if (!claimed.has(cvIdx)) {
+        claim(i, cvIdx);
+        continue;
+      }
+      const remaining = candidatesFor[i].filter((c) => !claimed.has(c.idx));
+      if (remaining.length === 1) {
+        claim(i, remaining[0].idx);
+      } else if (remaining.length > 1) {
+        console.warn(`[AI Grounding] Ambiguous ${section}[${i}]: multiple candidates after one-to-one resolution.`);
+        ambiguousIdx.add(i);
+      }
+      // remaining.length === 0 → genuinely new (or unprovable) entry: no
+      // counterpart, so it inherits no dates and no location (review r4).
     }
-    // remaining.length === 0 → genuinely new (or unprovable) entry: no
-    // counterpart, so it inherits no dates and no location (review r4).
+
+    // A full-identity duplicate left ambiguous still has a CV entry with its
+    // protected values: reserve it, so it is not reported as new and a fallback
+    // claim cannot take it. An unsafe section is discarded anyway (Phase 4).
+    if (!fallback) {
+      for (const i of ambiguousIdx) {
+        if (associations[i].counterpart) continue;
+        const twin = candidatesFor[i].find((c) => !claimed.has(c.idx) && agrees(i, c.item));
+        if (twin) claim(i, twin.idx);
+      }
+    }
   }
 
   // Phase 4: safety check. Duplicate-identity items are safe only when no
@@ -507,9 +607,9 @@ function associateEntries<T extends ItemWithLocation>(
     if (byDate.length > 1) {
       // Dates match multiple candidates: identity is indistinguishable by
       // any protected signal. A pending location restore would be a guess.
-      const patchLocation = patchItems[i].location;
+      const patchLocation = (patchItems[i] as ItemWithLocation).location;
       const patchLocationBlank = !(patchLocation && patchLocation.trim().length > 0);
-      const candidateLocations = cands.map((c) => (c.item.location ?? "").trim());
+      const candidateLocations = cands.map((c) => ((c.item as ItemWithLocation).location ?? "").trim());
       const allIdentical = candidateLocations.every((l) => l === candidateLocations[0]);
       const anyNonEmpty = candidateLocations.some((l) => l.length > 0);
       if (patchLocationBlank && anyNonEmpty && !allIdentical) {
@@ -557,10 +657,37 @@ function restoreBlankedItemLocations<T extends ItemWithLocation>(
     return item;
   });
 }
-/** Shared association record for the two reorder-prone sections. */
+
+/**
+ * A renamed entry has no counterpart. When exactly one patch item and one CV
+ * entry are left over and their dates/year are identical, its blanked location
+ * is restored. Only the location: dates are never carried across a rename.
+ */
+function restoreRenamedLocation<T extends ItemWithLocation>(
+  patchItems: T[],
+  associations: Array<EntryAssociation<T>>,
+  cvItems: T[],
+  protectedValuesOf: (item: T) => string[],
+): T[] {
+  const added = patchItems.flatMap((_, i) => (associations[i]?.counterpart ? [] : [i]));
+  const removed = cvItems.filter((_, idx) => !associations.some((a) => a.cvIndex === idx));
+  if (added.length !== 1 || removed.length !== 1) return patchItems;
+
+  const values = protectedValuesOf(patchItems[added[0]]);
+  const original = protectedValuesOf(removed[0]);
+  const identical = original.some(Boolean) && original.every((value, k) => (value || "") === (values[k] || ""));
+  const location = removed[0].location;
+  if (!identical || !location?.trim() || patchItems[added[0]].location?.trim()) return patchItems;
+
+  return patchItems.map((item, i) => (i === added[0] ? { ...item, location } : item));
+}
+
+/** Shared association record for the reorder-prone sections. */
 interface PatchAssociations {
   experience: Array<EntryAssociation<ExperienceEntry>>;
   education: Array<EntryAssociation<Education>>;
+  certifications: Array<EntryAssociation<Certification>>;
+  projects: Array<EntryAssociation<Project>>;
 }
 
 function removeDestructiveChanges(cleanPatch: CVPatch, cv: CVState, associations: PatchAssociations): void {
@@ -617,6 +744,9 @@ function removeDestructiveChanges(cleanPatch: CVPatch, cv: CVState, associations
       associations.experience,
       "experience",
     );
+    cleanPatch.experience = restoreRenamedLocation(
+      cleanPatch.experience, associations.experience, cv.experience, EXPERIENCE_PROTECTED_VALUES,
+    );
   }
   if (cleanPatch.education) {
     cleanPatch.education = restoreBlankedItemLocations(
@@ -624,7 +754,25 @@ function removeDestructiveChanges(cleanPatch: CVPatch, cv: CVState, associations
       associations.education,
       "education",
     );
+    cleanPatch.education = restoreRenamedLocation(
+      cleanPatch.education, associations.education, cv.education, EDUCATION_PROTECTED_VALUES,
+    );
   }
+}
+
+/**
+ * Models sometimes return `year: 2021` or a numeric title. Entry fields are
+ * text, so numbers become strings before any comparison or apply.
+ */
+function stringifyNumbers(patch: CVPatch): void {
+  const fix = <T extends object>(items: T[]): T[] =>
+    items.map((item) => Object.fromEntries(
+      Object.entries(item).map(([key, value]) => [key, typeof value === "number" ? String(value) : value]),
+    ) as T);
+  if (patch.experience) patch.experience = fix(patch.experience);
+  if (patch.education) patch.education = fix(patch.education);
+  if (patch.projects) patch.projects = fix(patch.projects);
+  if (patch.certifications) patch.certifications = fix(patch.certifications);
 }
 
 /**
@@ -641,6 +789,7 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
   const styleWarnings: StyleWarning[] = [];
 
   const cleanPatch: CVPatch = { ...patch };
+  stringifyNumbers(cleanPatch);
 
   // ─── Entry association (review r3/r4) ────────────────────────────
   // One identity-based ONE-TO-ONE patch→CV mapping per section, shared by
@@ -658,29 +807,37 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
     EDUCATION_KEY_LAYERS, EDUCATION_PROTECTED_VALUES, "education",
   );
 
+  const certificationAssociation = associateEntries(
+    cleanPatch.certifications, cv.certifications,
+    CERTIFICATION_KEY_LAYERS, CERTIFICATION_PROTECTED_VALUES, "certifications",
+  );
+
+  const projectAssociation = associateEntries(
+    cleanPatch.projects, cv.projects,
+    PROJECT_KEY_LAYERS, PROJECT_PROTECTED_VALUES, "projects",
+  );
+
   const associations: PatchAssociations = {
     experience: experienceAssociation.associations,
     education: educationAssociation.associations,
+    certifications: certificationAssociation.associations,
+    projects: projectAssociation.associations,
   };
 
-  if (experienceAssociation.unsafe) {
-    console.warn("[AI Grounding] Discarding experience: ambiguous entry association could corrupt protected facts.");
-    delete cleanPatch.experience;
-    associations.experience = [];
+  const unsafeSections = [
+    ["experience", experienceAssociation.unsafe],
+    ["education", educationAssociation.unsafe],
+    ["certifications", certificationAssociation.unsafe],
+  ] as const;
+  for (const [section, unsafe] of unsafeSections) {
+    if (!unsafe) continue;
+    console.warn(`[AI Grounding] Discarding ${section}: ambiguous entry association could corrupt protected facts.`);
+    delete cleanPatch[section];
+    associations[section] = [];
     flaggedInventions.push({
-      term: "experience",
+      term: section,
       category: "association",
-      message: 'Changes to "experience" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.',
-    });
-  }
-  if (educationAssociation.unsafe) {
-    console.warn("[AI Grounding] Discarding education: ambiguous entry association could corrupt protected facts.");
-    delete cleanPatch.education;
-    associations.education = [];
-    flaggedInventions.push({
-      term: "education",
-      category: "association",
-      message: 'Changes to "education" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.',
+      message: `Changes to "${section}" were discarded because the entries could not be safely matched to your CV (ambiguous association). Try again with a more specific request, for example one entry at a time.`,
     });
   }
 
@@ -696,13 +853,19 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
   checkVerifiedFacts(cleanPatch, cv, facts, rejectedVerifiedEdits, associations);
 
   // ─── Check 2: Anti-Invention ────────────────────────────────────
-  checkInventions(cleanPatch, cv, vocab, flaggedInventions);
+  checkInventions(cleanPatch, cv, vocab, flaggedInventions, associations);
 
   // ─── Check 3: Needs-Verification metrics ────────────────────────
-  checkUnverifiedMetrics(cleanPatch, cv, facts, needsVerification);
+  checkUnverifiedMetrics(cleanPatch, cv, facts, needsVerification, associations);
 
   // ─── Check 4: Selected passive-opener warnings ────────────────────────────────────
-  checkStyleWeakening(cleanPatch, cv, styleWarnings);
+  checkStyleWeakening(cleanPatch, styleWarnings, associations);
+
+  // ─── Check 5: new, removed and filled-in values ─────────────────
+  // Removals go first so they are never hidden behind the other flags.
+  const entryFlags = checkEntries(cleanPatch, cv, associations);
+  flaggedInventions.unshift(...entryFlags.removed);
+  flaggedInventions.push(...entryFlags.added);
 
   // Count applied (fields with no flags)
   const totalFields = Object.keys(cleanPatch).length;
@@ -787,15 +950,15 @@ function checkVerifiedFacts(
     });
   }
 
-  // Check certification years. Still index-based: certifications carry no
-  // reorder-prone protected fields beyond the year and no identity layer is
-  // defined for them yet (documented residual, review r3 scope).
+  // Check certification years — same association-based counterpart.
   if (patch.certifications) {
     patch.certifications = patch.certifications.map((cert, i) => {
-      const originalCert = cv.certifications[i];
-      if (!originalCert) return cert;
+      const assoc = associations.certifications[i];
+      const originalCert = assoc?.counterpart ?? null;
+      const cvIdx = assoc?.cvIndex ?? null;
+      if (!originalCert || cvIdx === null) return cert;
 
-      const yearFact = facts.find((f) => f.sourcePath === `certifications[${i}].year`);
+      const yearFact = facts.find((f) => f.sourcePath === `certifications[${cvIdx}].year`);
       if (yearFact && cert.year !== originalCert.year) {
         rejected.push({
           fact: yearFact,
@@ -809,11 +972,89 @@ function checkVerifiedFacts(
   }
 }
 
+/** "Role @ Company", without a dangling separator when a part is blank. */
+function entryLabel(...parts: Array<string | undefined>): string {
+  return parts.map((part) => part?.trim()).filter(Boolean).join(" @ ") || "Untitled entry";
+}
+
+/** Flags entries the proposal adds or drops, and values the CV did not have. */
+function checkEntries(
+  patch: CVPatch,
+  cv: CVState,
+  associations: PatchAssociations,
+): { removed: FlaggedInvention[]; added: FlaggedInvention[] } {
+  const removed: FlaggedInvention[] = [];
+  const added: FlaggedInvention[] = [];
+
+  const section = <T extends object>(
+    name: EntrySection,
+    patchItems: T[] | undefined,
+    cvItems: T[],
+    matches: Array<EntryAssociation<T>>,
+    label: (item: T) => string,
+    valuesOf: (item: T) => Array<[string, string | null | undefined]>,
+  ) => {
+    if (!patchItems) return;
+
+    patchItems.forEach((item, i) => {
+      const original = matches[i]?.counterpart;
+      if (!original) {
+        added.push({
+          term: label(item),
+          category: "added-entry",
+          message: "is new or could not be matched to an entry in your CV. Check it before applying.",
+        });
+        return;
+      }
+      const before = valuesOf(original);
+      valuesOf(item).forEach(([what, raw], k) => {
+        const value = String(raw ?? "");
+        if (String(before[k][1] ?? "").trim() || !value.trim()) return;
+        // "Present" and the like do not end a job.
+        if (what === "End date" && !/\d/.test(value)) return;
+        added.push({
+          term: value,
+          category: "added-value",
+          message: `${what} added to "${label(original)}", which had none in your CV. Check it before applying.`,
+        });
+      });
+    });
+
+    const labels = cvItems.map((item) => label(item).toLowerCase());
+    cvItems.forEach((item, idx) => {
+      if (matches.some((match) => match.cvIndex === idx)) return;
+      // Entries sharing a label cannot be told apart on screen: tag neither.
+      const identifiable = labels.indexOf(labels[idx]) === labels.lastIndexOf(labels[idx]);
+      removed.push({
+        term: label(item),
+        category: "removed",
+        message: "is missing from the proposal. Applying removes it from your CV.",
+        ...(identifiable && { removedEntry: { section: name, entry: item } }),
+      });
+    });
+  };
+
+  section("experience", patch.experience, cv.experience, associations.experience,
+    (e) => entryLabel(e.role, e.company),
+    (e) => [["Start date", e.startDate], ["End date", e.endDate]]);
+  section("education", patch.education, cv.education, associations.education,
+    (e) => entryLabel(e.degree, e.institution),
+    (e) => [["Year", e.year]]);
+  section("projects", patch.projects, cv.projects, associations.projects,
+    (p) => entryLabel(p.name), () => []);
+  section("certifications", patch.certifications, cv.certifications, associations.certifications,
+    (c) => entryLabel(c.title),
+    (c) => [["Year", c.year]]);
+
+  return { removed, added };
+}
+
 function checkInventions(
   patch: CVPatch,
   cv: CVState,
   vocab: VocabularyEntry[],
-  flagged: FlaggedInvention[]
+  flagged: FlaggedInvention[],
+  associations: PatchAssociations
 ): void {
   // Check skills array for new entries
   if (patch.skills) {
@@ -834,62 +1075,44 @@ function checkInventions(
   // Check experience role/company renames for invented titles
   if (patch.experience) {
     patch.experience.forEach((exp, i) => {
-      const orig = cv.experience[i];
-      if (!orig) return;
+      const orig = associations.experience[i]?.counterpart;
 
-      // Flag if the role was changed to something not in the vocabulary
-      if (exp.role.toLowerCase() !== orig.role.toLowerCase()) {
+      // Flag a role that differs from the matched entry, or belongs to no
+      // entry, and is not in the vocabulary
+      if (exp.role && exp.role.toLowerCase() !== orig?.role.toLowerCase()) {
         if (!isInVocabulary(exp.role, vocab)) {
           flagged.push({
             term: exp.role,
             category: "role",
-            message: `Role "${exp.role}" is not in your CV. The original was "${orig.role}".`,
+            message: orig
+              ? `Role "${exp.role}" is not in your CV. The original was "${orig.role}".`
+              : `Role "${exp.role}" is not in your CV.`,
           });
         }
       }
 
-      // Flag if the company was changed to something not in the vocabulary
-      if (exp.company.toLowerCase() !== orig.company.toLowerCase()) {
+      // Same for the company
+      if (exp.company && exp.company.toLowerCase() !== orig?.company.toLowerCase()) {
         if (!isInVocabulary(exp.company, vocab)) {
           flagged.push({
             term: exp.company,
             category: "company",
-            message: `Company "${exp.company}" is not in your CV. The original was "${orig.company}".`,
+            message: orig
+              ? `Company "${exp.company}" is not in your CV. The original was "${orig.company}".`
+              : `Company "${exp.company}" is not in your CV.`,
           });
         }
       }
     });
   }
 
-  // Check text fields for new entities
-  const textFields: Array<{ field: string; proposed: string; original: string }> = [];
+  // Check text fields for new entities. Every proposed entry is scanned: the
+  // whole-CV corpus below already grounds what the user wrote anywhere.
+  const textFields: string[] = [];
 
-  if (patch.summary !== undefined) {
-    textFields.push({ field: "summary", proposed: patch.summary, original: cv.summary });
-  }
-  if (patch.experience) {
-    patch.experience.forEach((exp, i) => {
-      const orig = cv.experience[i];
-      if (orig) {
-        textFields.push({
-          field: `experience[${i}].description`,
-          proposed: [exp.description, exp.tldr].filter(Boolean).join(" "),
-          original: [orig.description, orig.tldr].filter(Boolean).join(" "),
-        });
-      }
-    });
-  }
-  if (patch.projects) {
-    patch.projects.forEach((proj, i) => {
-      const orig = cv.projects[i];
-      if (orig) {
-        textFields.push({
-          field: `projects[${i}].description`,
-          proposed: [proj.description, proj.tldr].filter(Boolean).join(" "),
-          original: [orig.description, orig.tldr].filter(Boolean).join(" "),
-        });
-      }
-    });
+  if (patch.summary !== undefined) textFields.push(patch.summary);
+  for (const entry of [...(patch.experience ?? []), ...(patch.projects ?? [])]) {
+    textFields.push([entry.description, entry.tldr].filter(Boolean).join(" "));
   }
 
   // Known-word grounding from the user's whole CV (case-insensitive):
@@ -901,7 +1124,7 @@ function checkInventions(
   // field's original text and grounds cross-section reuse as well.
   const { known: cvKnown, knownStripped: cvKnownStripped } = buildKnownWordSets(cvTextCorpus(cv));
 
-  for (const { proposed } of textFields) {
+  for (const proposed of textFields) {
     for (const entity of extractCandidateEntities(proposed)) {
       const lower = entity.toLowerCase();
       if (cvKnown.has(lower)) continue;
@@ -922,69 +1145,19 @@ function checkUnverifiedMetrics(
   patch: CVPatch,
   cv: CVState,
   facts: VerifiedFact[],
-  unverified: NeedsVerification[]
+  unverified: NeedsVerification[],
+  associations: PatchAssociations
 ): void {
   const existingNumerics = new Set(
     facts.filter((f) => f.type === "numeric").map((f) => f.value)
   );
+  const cvMetrics = extractMetrics(cvTextCorpus(cv));
 
-  // Check experience descriptions
-  if (patch.experience) {
-    patch.experience.forEach((exp, i) => {
-      const orig = cv.experience[i];
-      if (!orig) return;
-
-      const proposedMetrics = extractMetrics([exp.description, exp.tldr].filter(Boolean).join(" "));
-      const originalMetrics = extractMetrics([orig.description, orig.tldr].filter(Boolean).join(" "));
-      const originalSet = new Set(originalMetrics.map((m) => m.toLowerCase()));
-
-      for (const metric of proposedMetrics) {
-        if (originalSet.has(metric.toLowerCase())) continue;
-        // Check if the number part matches any existing verified numeric
-        const numMatch = metric.match(/[\d,.]+/);
-        if (numMatch && existingNumerics.has(numMatch[0])) continue;
-
-        unverified.push({
-          original: null,
-          proposed: metric,
-          message: `"${metric}" isn't from your CV. Confirm or edit before applying.`,
-        });
-      }
-    });
-  }
-
-  // Check project descriptions
-  if (patch.projects) {
-    patch.projects.forEach((proj, i) => {
-      const orig = cv.projects[i];
-      if (!orig) return;
-
-      const proposedMetrics = extractMetrics([proj.description, proj.tldr].filter(Boolean).join(" "));
-      const originalMetrics = extractMetrics([orig.description, orig.tldr].filter(Boolean).join(" "));
-      const originalSet = new Set(originalMetrics.map((m) => m.toLowerCase()));
-
-      for (const metric of proposedMetrics) {
-        if (originalSet.has(metric.toLowerCase())) continue;
-        const numMatch = metric.match(/[\d,.]+/);
-        if (numMatch && existingNumerics.has(numMatch[0])) continue;
-
-        unverified.push({
-          original: null,
-          proposed: metric,
-          message: `"${metric}" isn't from your CV. Confirm or edit before applying.`,
-        });
-      }
-    });
-  }
-
-  // Check summary
-  if (patch.summary !== undefined) {
-    const proposedMetrics = extractMetrics(patch.summary);
-    const originalMetrics = extractMetrics(cv.summary);
+  const check = (proposed: string, originalMetrics: string[]) => {
     const originalSet = new Set(originalMetrics.map((m) => m.toLowerCase()));
-
-    for (const metric of proposedMetrics) {
+    for (const metric of extractMetrics(proposed)) {
       if (originalSet.has(metric.toLowerCase())) continue;
+      // Check if the number part matches any existing verified numeric
       const numMatch = metric.match(/[\d,.]+/);
       if (numMatch && existingNumerics.has(numMatch[0])) continue;
 
@@ -994,60 +1167,54 @@ function checkUnverifiedMetrics(
         message: `"${metric}" isn't from your CV. Confirm or edit before applying.`,
       });
     }
-  }
+  };
+  const textOf = (entry: { description: string; tldr?: string }) =>
+    [entry.description, entry.tldr].filter(Boolean).join(" ");
+
+  // A matched entry is compared with its own original, a new or renamed one
+  // with every metric in the CV.
+  patch.experience?.forEach((exp, i) => {
+    const orig = associations.experience[i]?.counterpart;
+    check(textOf(exp), orig ? extractMetrics(textOf(orig)) : cvMetrics);
+  });
+  patch.projects?.forEach((proj, i) => {
+    const orig = associations.projects[i]?.counterpart;
+    check(textOf(proj), orig ? extractMetrics(textOf(orig)) : cvMetrics);
+  });
+
+  if (patch.summary !== undefined) check(patch.summary, extractMetrics(cv.summary));
 }
 
 function checkStyleWeakening(
   patch: CVPatch,
-  cv: CVState,
-  warnings: StyleWarning[]
+  warnings: StyleWarning[],
+  associations: PatchAssociations
 ): void {
-  // Check experience bullets
-  if (patch.experience) {
-    patch.experience.forEach((exp, i) => {
-      const orig = cv.experience[i];
-      if (!orig) return;
+  const check = (proposed: string, original: string) => {
+    const originalBullets = original.split("\n");
 
-      const proposedBullets = exp.description.split("\n");
-      const originalBullets = orig.description.split("\n");
+    proposed.split("\n").forEach((bullet, j) => {
+      const originalBullet = originalBullets[j];
+      if (!originalBullet) return;
 
-      proposedBullets.forEach((bullet, j) => {
-        const originalBullet = originalBullets[j];
-        if (!originalBullet) return;
-
-        // Only flag if the original did NOT have a passive opener but the rewrite does
-        if (!hasPassiveOpener(originalBullet) && hasPassiveOpener(bullet)) {
-          warnings.push({
-            original: originalBullet.trim(),
-            proposed: bullet.trim(),
-            message: "Passive opener detected — consider using an active verb.",
-          });
-        }
-      });
+      // Only flag if the original did NOT have a passive opener but the rewrite does
+      if (!hasPassiveOpener(originalBullet) && hasPassiveOpener(bullet)) {
+        warnings.push({
+          original: originalBullet.trim(),
+          proposed: bullet.trim(),
+          message: "Passive opener detected — consider using an active verb.",
+        });
+      }
     });
-  }
+  };
 
-  // Check project bullets
-  if (patch.projects) {
-    patch.projects.forEach((proj, i) => {
-      const orig = cv.projects[i];
-      if (!orig) return;
-
-      const proposedBullets = proj.description.split("\n");
-      const originalBullets = orig.description.split("\n");
-
-      proposedBullets.forEach((bullet, j) => {
-        const originalBullet = originalBullets[j];
-        if (!originalBullet) return;
-
-        if (!hasPassiveOpener(originalBullet) && hasPassiveOpener(bullet)) {
-          warnings.push({
-            original: originalBullet.trim(),
-            proposed: bullet.trim(),
-            message: "Passive opener detected — consider using an active verb.",
-          });
-        }
-      });
-    });
-  }
+  // Only a matched entry has an original to compare with.
+  patch.experience?.forEach((exp, i) => {
+    const orig = associations.experience[i]?.counterpart;
+    if (orig) check(exp.description, orig.description);
+  });
+  patch.projects?.forEach((proj, i) => {
+    const orig = associations.projects[i]?.counterpart;
+    if (orig) check(proj.description, orig.description);
+  });
 }

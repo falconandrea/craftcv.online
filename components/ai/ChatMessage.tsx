@@ -4,7 +4,7 @@ import { CheckCheck, X, Bot, User, Pencil, Eye, AlertTriangle, ShieldAlert, Chev
 import { Button } from "@/components/ui/button";
 import type { AiMessage, CVPatch } from "@/state/types";
 import type { GroundingReport } from "@/lib/ai/grounding/types";
-import { hasGroundingFlags } from "@/lib/ai/grounding/types";
+import { hasGroundingFlags, isCheckFlag, termSeparator } from "@/lib/ai/grounding/types";
 import { summarizeChanges } from "@/lib/ai/summarize-changes";
 import { getEffectivePatch } from "@/lib/ai/effective-patch";
 import { cn } from "@/lib/utils";
@@ -67,11 +67,18 @@ function GroundingReportPanel({ report }: { report: GroundingReport }) {
                     if (!showAll && itemCount > COLLAPSE_THRESHOLD) return null;
                     return (
                         <li key={`inv-${i}`} className="flex items-start gap-2 text-xs font-mono">
-                            <span className="mt-0.5 shrink-0 px-1.5 py-0.5 rounded text-[10px] bg-[#ff00aa]/15 text-[#ff00aa] border border-[#ff00aa]/20">
-                                UNSUPPORTED
+                            <span
+                                className={cn(
+                                    "mt-0.5 shrink-0 px-1.5 py-0.5 rounded text-[10px] border",
+                                    isCheckFlag(flag)
+                                        ? "bg-[#00f0ff]/15 text-[#00f0ff] border-[#00f0ff]/30"
+                                        : "bg-[#ff00aa]/15 text-[#ff00aa] border-[#ff00aa]/20"
+                                )}
+                            >
+                                {isCheckFlag(flag) ? "CHECK" : "UNSUPPORTED"}
                             </span>
                             <span className="text-zinc-400">
-                                &quot;{flag.term}&quot; — <span className="text-zinc-500">{flag.message}</span>
+                                &quot;{flag.term}&quot;{termSeparator(flag)}<span className="text-zinc-500">{flag.message}</span>
                             </span>
                         </li>
                     );

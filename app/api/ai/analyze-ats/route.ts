@@ -17,7 +17,10 @@ export const maxDuration = 60; // Increase max duration for Vercel if needed
 /** Same limits as /api/ai/import-pdf — both routes feed the same prompt path. */
 const MAX_TEXT_CHARS = 15000;
 
-/** Two LLM calls per request, so the quota is deliberately tight. */
+/**
+ * Two LLM calls per full analysis, so the quota is deliberately tight.
+ * Rule-based requests share it: they still cost an upload and a PDF parse.
+ */
 const RATE_LIMIT_MAX = 10;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
@@ -71,6 +74,13 @@ export async function POST(req: NextRequest) {
     const pdfFile = formData.get("pdf");
     const rawJobDescription = formData.get("jobDescription");
 
+    // Strict on purpose: a mistyped mode value must not fall through to the AI provider.
+    const modes = formData.getAll("mode");
+    if (modes.length > 1 || (modes.length === 1 && modes[0] !== "rules")) {
+      return NextResponse.json({ error: "Invalid analysis mode." }, { status: 400 });
+    }
+    const rulesOnly = modes.length === 1;
+
     if (!(pdfFile instanceof File)) {
       return NextResponse.json({ error: "Missing PDF file." }, { status: 400 });
     }
@@ -119,6 +129,11 @@ export async function POST(req: NextRequest) {
     // Run on the full text: the rules are cheap and more accurate with everything.
     const { checks: deterministicChecks, lintScore } = runAllChecks(parsedText, pdfFile.name);
     incrementCounter("ats_lint_checks").catch(() => { });
+
+    // Returns before keyword extraction and evaluation, the two provider calls.
+    if (rulesOnly) {
+      return NextResponse.json({ aiRequested: false, deterministicChecks, lintScore });
+    }
 
     // Only the prompt payload is truncated, to bound token cost.
     const promptText = parsedText.slice(0, MAX_TEXT_CHARS);

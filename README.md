@@ -1,10 +1,21 @@
 # CraftCV — open-source CV builder
 
+[![License: MIT](https://img.shields.io/github/license/falconandrea/craftcv.online)](LICENSE)
+[![Build and deploy](https://github.com/falconandrea/craftcv.online/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/falconandrea/craftcv.online/actions/workflows/deploy.yml)
+
 Build and tailor your CV for free, without an account: AI Optimize checks its suggestions against the career details you already entered, and 16 rule-based ATS checks show concrete gaps.
 
 **Live**: https://craftcv.online
 
-> **Privacy**: Local-first. Editor data is stored in your browser. AI features and ATS analysis send content through the server to an external provider; see the privacy details below.
+> **Privacy**: Local-first. Editor data is stored in your browser. AI features, including the ATS AI review, send content through the server to an external provider; see the privacy details below.
+
+---
+
+## Why
+
+Ask a language model to improve a CV and it may add a percentage or a skill you never had. In AI Optimize, code checks the proposed changes against your CV before you see them. Existing experience dates and education and certification years are restored when the changed entry can be matched to the original. Skills and terms that look new are flagged, as are detected new metrics, which you have to confirm before applying. Nothing changes until you apply it.
+
+These are heuristics. They miss things (added entries are not reliably checked), they do not verify your career history, and they cover AI Optimize only. Read [the grounding code](./lib/ai/grounding/validate-patch.ts) or [how it fits together](./docs/ARCHITECTURE.md#grounding-checks).
 
 ---
 
@@ -17,7 +28,7 @@ Build and tailor your CV for free, without an account: AI Optimize checks its su
 - **Export/Import**: Save your progress as a JSON file and resume anytime.
 - **PDF Generation**: High-quality, selectable text PDF output.
 - **Mobile Friendly**: Responsive design for editing on the go.
-- **ATS CV Check**: Check extracted PDF text and the filename with 16 deterministic lint rules (contacts, bullet quality, structure) and, when AI keyword extraction is available, a keyword gap analysis against a supplied job description. The lint score is weighted — a warning is half credit and the two optional checks never lower it — and it stays separate from the AI score instead of being averaged into one number. Rules and scoring: [`docs/ATS_RULES.md`](./docs/ATS_RULES.md).
+- **ATS CV Check**: Check extracted PDF text and the filename with 16 deterministic lint rules (contacts, bullet quality, structure) and, when AI keyword extraction is available, a keyword gap analysis against a supplied job description. The lint score is weighted — a warning is half credit and the two optional checks never lower it — and it stays separate from the AI score instead of being averaged into one number. You can run the rule-based check on its own: the PDF is still uploaded to the server for text extraction, but nothing is sent to an AI provider. Rules and scoring: [`docs/ATS_RULES.md`](./docs/ATS_RULES.md).
 - **AI-Powered**:
   - Optimize your CV based on a Job Description (using LLMs like DeepSeek).
   - Keyword Gap Analysis against any job description.
@@ -42,7 +53,7 @@ Build and tailor your CV for free, without an account: AI Optimize checks its su
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22 (the version used by CI and Docker)
 - npm / yarn / pnpm
 
 ### Installation
@@ -145,11 +156,13 @@ docker compose up -d
 
 Development uses explicit specifications, focused implementation, tests and review. AI assists with implementation; documented constraints and code-level validation help check its output.
 
+To contribute, read [CONTRIBUTING.md](./CONTRIBUTING.md). Releases are listed in the [changelog](./CHANGELOG.md).
+
 ## Privacy and processing
 
 - Editor CV data is persisted in browser local storage; JSON export provides a portable backup. There is no central database of user CVs.
-- AI features and ATS analysis send content through the server to the configured external AI provider. AI Optimize masks structured name, email, phone and profile-link fields; free-text CV content and chat messages may still contain identifiers.
-- PDF import and ATS analysis send extracted PDF text without PII masking. TL;DR generation sends the selected entry title, role, description and language without masking. Grounding checks described above apply to AI Optimize, not every AI feature.
+- AI features, including the ATS AI review, send content through the server to the configured external AI provider. The ATS rule-based check uploads the PDF to the server for text extraction but sends nothing to an AI provider. AI Optimize masks structured name, email, phone and profile-link fields; free-text CV content and chat messages may still contain identifiers.
+- PDF import and the ATS AI review send extracted PDF text without PII masking. TL;DR generation sends the selected entry title, role, description and language without masking. Grounding checks described above apply to AI Optimize, not every AI feature.
 - The site uses Google Analytics via GTM, Microsoft Clarity for session recording and CookieYes for consent management. Aggregate usage/token counters are persisted server-side in JSON files.
 - See the [privacy policy](https://craftcv.online/privacy) for processing details.
 
