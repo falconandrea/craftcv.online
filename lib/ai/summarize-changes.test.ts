@@ -163,3 +163,38 @@ describe("summarizeChanges — mixed patch", () => {
         expect(lines.some((l) => l.startsWith("💼"))).toBe(true);
     });
 });
+
+describe("summarizeChanges — entries that moved", () => {
+    it("REGRESSION: a new entry in the middle does not list the unchanged ones after it", () => {
+        const cv = makeCv();
+        const lead = { ...cv.experience[0], role: "Team Lead", startDate: "2022-01" };
+        const patch: CVPatch = {
+            experience: [{ ...cv.experience[0], endDate: "2022-01" }, lead, cv.experience[1], cv.experience[2]],
+        };
+
+        expect(summarizeChanges(patch, cv)).toEqual([
+            '💼 Experience: "Backend Developer" at Acme Corp',
+            '💼 Experience: "Team Lead" at Acme Corp',
+        ]);
+    });
+
+    it("reports a pure reorder as one line", () => {
+        const cv = makeCv();
+        const patch: CVPatch = { experience: [cv.experience[1], cv.experience[0], cv.experience[2]] };
+        expect(summarizeChanges(patch, cv)).toEqual(["💼 Experience: order changed"]);
+    });
+
+    it("ignores key order and blank optional fields", () => {
+        const cv = makeCv();
+        const { degree, ...rest } = cv.education[0];
+        cv.certifications = [{ title: "Cert", issuer: "X" }];
+        const patch: CVPatch = { education: [{ ...rest, degree }], certifications: [{ title: "Cert", issuer: "X", year: "" }] };
+        expect(summarizeChanges(patch, cv)).toEqual([]);
+    });
+
+    it("says when only the TL;DR changed, since the diff does not show it", () => {
+        const cv = makeCv();
+        const patch: CVPatch = { experience: [cv.experience[0], { ...cv.experience[1], tldr: "New." }, cv.experience[2]] };
+        expect(summarizeChanges(patch, cv)).toEqual(['💼 Experience: "FullStack Developer" at Globex (TL;DR only)']);
+    });
+});
