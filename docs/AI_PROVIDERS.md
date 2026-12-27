@@ -29,7 +29,11 @@ reminder before calling either provider. No assistant prefill is added.
 Anthropic sends no sampling or thinking parameters. Sonnet 5.5 therefore uses its
 default adaptive thinking; only `text` content blocks are joined for application output.
 The 4000-token budget includes output reasoning usage and may need evaluation during
-live testing. There is no prompt cache configuration, advanced tool use or fallback.
+live testing. There is no prompt cache configuration, advanced tool use or provider fallback.
+
+On the OpenAI-compatible path, an answer cut off at the token limit (`length`) gets one
+more attempt with reasoning off, only where `noReasoningParams` (`lib/ai/reasoning.ts`)
+has been verified. Token counters add up both attempts.
 
 The common pipeline remains context → provider → completion gate →
 `parseModelResponse()` → `validatePatch()` → grounding report → existing review UI.

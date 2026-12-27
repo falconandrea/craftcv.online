@@ -8,6 +8,8 @@
 - **Branch**: `feat/ats-check-without-ai`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
+- **AI Optimize entry text and cut-off answers** (2026-12-27): fixed on `fix/optimize-untouched-entries`, pending merge. The user checked rewrite, promotion, removal and certification order locally with the real model. A one-line "add a promotion" request still varies: in 4 replays with a made-up CV, one proposed no new role and one dropped another job, flagged as removed. Finding F-10 in [AI_PROMPTS.md](../../docs/AI_PROMPTS.md).
+- **PDF hyphenation**: exported PDFs split words at line ends ("Spe-cialized"), which parsers can misread. Not started.
 - **Home mobile LCP** (2026-12-23): 6.4 s on PageSpeed, performance 78; the measured element is the cookie banner text. Fix released in PRs #28/#29 (2026-12-23): the heading and intro no longer fade in, so the heading becomes the LCP element. PageSpeed rerun still not done. Numbers in the [positioning plan](../features/online-positioning/plan.md).
 - **PDF font / a11y**: screen readers not verified. Greys using `text-white/30-40` in ATS results remain.
 - **Live AI checks**:
