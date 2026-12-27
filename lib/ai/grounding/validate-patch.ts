@@ -9,6 +9,7 @@
  */
 
 import type { CVState, CVPatch, ExperienceEntry, Education, Certification, Project } from "@/state/types";
+import type { DetailSection } from "@/lib/ai/context-selection";
 import type {
   GroundingReport,
   FlaggedInvention,
@@ -682,6 +683,31 @@ function restoreRenamedLocation<T extends ItemWithLocation>(
   return patchItems.map((item, i) => (i === added[0] ? { ...item, location } : item));
 }
 
+/**
+ * Keeps the CV's own text on matched entries when the proposal blanks or omits
+ * it, or when the model was never sent the section's text and so could only
+ * have made it up.
+ */
+function restoreEntryText<T extends { description: string; tldr?: string }>(
+  patchItems: T[],
+  associations: Array<EntryAssociation<T>>,
+  textWasSent: boolean,
+  section: string,
+): T[] {
+  return patchItems.map((item, i) => {
+    const original = associations[i]?.counterpart;
+    const restored = { ...item, description: item.description ?? "" };
+    if (original?.description?.trim() && (!textWasSent || !restored.description.trim())) {
+      if (restored.description !== original.description) {
+        console.warn(`[AI Grounding] Kept the original ${section}[${i}].description: the proposal was blank or written without seeing it.`);
+      }
+      restored.description = original.description;
+    }
+    if (original?.tldr?.trim() && !restored.tldr?.trim()) restored.tldr = original.tldr;
+    return restored;
+  });
+}
+
 /** Shared association record for the reorder-prone sections. */
 interface PatchAssociations {
   experience: Array<EntryAssociation<ExperienceEntry>>;
@@ -690,7 +716,12 @@ interface PatchAssociations {
   projects: Array<EntryAssociation<Project>>;
 }
 
-function removeDestructiveChanges(cleanPatch: CVPatch, cv: CVState, associations: PatchAssociations): void {
+function removeDestructiveChanges(
+  cleanPatch: CVPatch,
+  cv: CVState,
+  associations: PatchAssociations,
+  detailedSections: readonly DetailSection[],
+): void {
   // summary: non-empty → empty
   if (cleanPatch.summary !== undefined) {
     const proposed = cleanPatch.summary;
@@ -729,6 +760,18 @@ function removeDestructiveChanges(cleanPatch: CVPatch, cv: CVState, associations
       // Restore the content but keep any other valid change to customSection (e.g. title).
       cleanPatch.customSection.content = currentContent;
     }
+  }
+
+  // Entry text, the same way as the locations below.
+  if (cleanPatch.experience) {
+    cleanPatch.experience = restoreEntryText(
+      cleanPatch.experience, associations.experience, detailedSections.includes("experience"), "experience",
+    );
+  }
+  if (cleanPatch.projects) {
+    cleanPatch.projects = restoreEntryText(
+      cleanPatch.projects, associations.projects, detailedSections.includes("projects"), "projects",
+    );
   }
 
   // Item-level location protection (experience[i].location, education[i].location).
@@ -778,8 +821,13 @@ function stringifyNumbers(patch: CVPatch): void {
 /**
  * Validates a proposed CV patch against the original CV.
  * Returns a clean patch (with protected date/year changes restored) and a grounding report.
+ * `detailedSections` lists the sections whose full text the model was sent.
  */
-export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult {
+export function validatePatch(
+  patch: CVPatch,
+  cv: CVState,
+  detailedSections: readonly DetailSection[] = ["experience", "projects"],
+): ValidatePatchResult {
   const facts = extractVerifiedFacts(cv);
   const vocab = buildVocabulary(cv);
 
@@ -847,7 +895,7 @@ export function validatePatch(patch: CVPatch, cv: CVState): ValidatePatchResult 
   // and is usually a side-effect of the LLM "filling in" fields it couldn't
   // read from the snapshot. Logged server-side; not surfaced to the UI to
   // avoid confusing the user with changes they never asked for.
-  removeDestructiveChanges(cleanPatch, cv, associations);
+  removeDestructiveChanges(cleanPatch, cv, associations, detailedSections);
 
   // ─── Check 1: Existing date/year protection ─────────────────────────
   checkVerifiedFacts(cleanPatch, cv, facts, rejectedVerifiedEdits, associations);
