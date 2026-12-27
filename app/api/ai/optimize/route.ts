@@ -7,7 +7,7 @@ import { validatePatch } from "@/lib/ai/grounding/validate-patch";
 import { hasGroundingFlags, isCheckFlag } from "@/lib/ai/grounding/types";
 import type { GroundingReport, GroundingStatus } from "@/lib/ai/grounding/types";
 import { buildQuickReference, toPromptString } from "@/lib/cv/quick-reference";
-import { buildCvContext } from "@/lib/ai/context-selection";
+import { buildCvContext, detailedSections, selectDetailMessage } from "@/lib/ai/context-selection";
 import { estimateTokens } from "@/lib/ai/token-estimator";
 import { parseModelResponse } from "@/lib/ai/parse-model-response";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
@@ -126,10 +126,8 @@ export async function POST(req: NextRequest) {
     // Language-aware context selection (lib/ai/context-selection.ts):
     // compact snapshot-only, targeted detail entries, or whole-CV detail
     // for explicit review requests — deterministic and unit-tested.
-    const cvContext = buildCvContext(
-      cvData,
-      messages[messages.length - 1]?.content
-    );
+    const detailMessage = selectDetailMessage(messages, cvData);
+    const cvContext = buildCvContext(cvData, detailMessage);
 
     const completion = await provider.generate({
       system: languageInstruction + buildDateContext() + OPTIMIZE_SYSTEM_PROMPT + cvContext,
@@ -180,7 +178,8 @@ export async function POST(req: NextRequest) {
       try {
         const { cleanPatch, report } = validatePatch(
           parsed.proposedChanges as CVPatch,
-          cvData
+          cvData,
+          detailedSections(detailMessage, cvData)
         );
         finalChanges = cleanPatch;
         groundingReport = report;

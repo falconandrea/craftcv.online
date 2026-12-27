@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { CVState } from "@/state/types";
-import { selectContextDetail, buildCvContext } from "./context-selection";
+import { selectContextDetail, buildCvContext, detailedSections, selectDetailMessage } from "./context-selection";
 import { defaultCVState } from "@/state/types";
 
 const cv: CVState = {
@@ -205,5 +205,54 @@ describe("buildCvContext — route-seam composition", () => {
     const context = buildCvContext(cv, undefined);
     expect(context).toContain("## Current CV Snapshot");
     expect(context).not.toContain("## Full Detail Context");
+  });
+});
+
+describe("full text of the affected section", () => {
+  it("sends every experience entry when only one company is named", () => {
+    const context = buildCvContext(cv, "Riscrivi meglio la descrizione del lavoro in Acme Corp");
+    expect(context).toContain("• Built platform services");
+    expect(context).toContain("• Shipped e-commerce checkout");
+    expect(context).not.toContain("• Open-source train scheduling library");
+  });
+
+  it.each([
+    ["improve my experience at Acme Corp", ["experience"]],
+    ["improve OpenRails", ["projects"]],
+    ["rivedi il mio cv", ["experience", "projects"]],
+    ["what is ATS?", []],
+  ])("%s → %j", (message, sections) => {
+    expect(detailedSections(message, cv)).toEqual(sections);
+  });
+
+  // Reported live: the PDF import stored the company as "Beliven · Software house".
+  it.each([
+    "Aggiungi una promozione a Lead in Delta da gennaio 2022, tieni anche il ruolo precedente",
+    "togli il lavoro in Delta",
+    "come titolo metti Team Lead, e scrivi che ho gestito 3 progetti",
+    "puoi togliere il primo lavoro?",
+    "sì, procedi",
+  ])("sends the experience text for the edit request: %s", (message) => {
+    const delta = { ...cv.experience[0], company: "Delta · Software house", description: "• Delta bullet" };
+    const imported = { ...cv, experience: [delta, cv.experience[1]] };
+    expect(detailedSections(message, imported)).toContain("experience");
+    expect(buildCvContext(imported, message)).toContain("• Delta bullet");
+    expect(buildCvContext(imported, message)).toContain("• Shipped e-commerce checkout");
+  });
+
+  it("targets a company by the first part of its name", () => {
+    const imported = { ...cv, experience: [{ ...cv.experience[0], company: "Delta · Software house" }] };
+    expect(selectContextDetail("what do you think about Delta?", imported).mode).toBe("targeted");
+  });
+
+  it("keeps the detail of the request a short reply confirms", () => {
+    const history = [
+      { role: "user", content: "improve my experience at Acme Corp" },
+      { role: "assistant", content: "Which title should I use?" },
+      { role: "user", content: "which one is better?" },
+    ];
+    expect(selectDetailMessage(history, cv)).toBe(history[0].content);
+    expect(selectDetailMessage([{ role: "user", content: "what is ATS?" }], cv)).toBe("what is ATS?");
+    expect(selectDetailMessage([], cv)).toBeUndefined();
   });
 });

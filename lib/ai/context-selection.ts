@@ -82,8 +82,22 @@ const PROJECT_SECTION_WORDS = [
 const MIN_ENTITY_LENGTH = 3;
 
 function entityMatches(message: string, name: string | undefined): boolean {
-  if (!name || name.trim().length < MIN_ENTITY_LENGTH) return false;
-  return hasFullWord(message, name.trim());
+  if (!name) return false;
+  // "Acme · Software house" is also mentioned as just "Acme".
+  return [name, name.split(/[·•|(,]| [-–—] /)[0]]
+    .map((part) => part.trim())
+    .some((part) => part.length >= MIN_ENTITY_LENGTH && hasFullWord(message, part));
+}
+
+const QUESTION_OPENERS = [
+  "what", "how", "why", "when", "which", "who", "should", "is", "are", "do", "does",
+  "cosa", "cos'è", "che", "come", "perché", "quando", "quale", "quali", "quanto", "quanti", "quante",
+];
+
+/** "What is ATS?" needs no CV text; anything else may turn into an edit. */
+function isGeneralQuestion(message: string): boolean {
+  const text = message.trim().toLowerCase();
+  return text.endsWith("?") && QUESTION_OPENERS.includes(text.split(/\s+/)[0]);
 }
 
 export function selectContextDetail(
@@ -133,6 +147,40 @@ export function selectContextDetail(
   return { mode: "compact" };
 }
 
+/** Sections whose entries carry free text that the snapshot leaves out. */
+export type DetailSection = "experience" | "projects";
+
+/**
+ * Sections sent with the full text of every entry. A patch replaces the whole
+ * array, so naming one entry must expand its siblings too: otherwise the model
+ * has to return text it never saw. A request that names nothing recognizable
+ * gets everything: a few hundred extra tokens cost less than a wrong guess.
+ */
+export function detailedSections(
+  message: string | undefined,
+  cv: Pick<CVState, "experience" | "projects">,
+): DetailSection[] {
+  const decision = selectContextDetail(message, cv);
+  if (decision.mode === "compact" && (!message?.trim() || isGeneralQuestion(message))) return [];
+  if (decision.mode !== "targeted") return ["experience", "projects"];
+  const sections: DetailSection[] = [];
+  if (decision.entries.some((entry) => entry.type === "Experience")) sections.push("experience");
+  if (decision.entries.some((entry) => entry.type === "Project")) sections.push("projects");
+  return sections;
+}
+
+/**
+ * The user message that decides the detail: the latest one that asks for any,
+ * so "yes, go ahead" keeps the detail of the request it confirms.
+ */
+export function selectDetailMessage(
+  messages: Array<{ role: string; content: string }>,
+  cv: Pick<CVState, "experience" | "projects">,
+): string | undefined {
+  const userMessages = messages.filter((m) => m.role === "user").map((m) => m.content).reverse();
+  return userMessages.find((content) => detailedSections(content, cv).length > 0) ?? userMessages[0];
+}
+
 /**
  * Composes the CV context block for the AI Optimize system prompt:
  * compact snapshot first, then detail expansion according to the decision.
@@ -146,6 +194,7 @@ export function buildCvContext(cv: CVState, lastUserMessage: string | undefined)
     `${snapshotStr}\n`;
 
   const decision = selectContextDetail(lastUserMessage, cv);
+  const sections = detailedSections(lastUserMessage, cv);
 
   if (decision.mode === "whole-cv") {
     // Arrays are dumped as-is: empty arrays are genuinely empty and the model
@@ -154,11 +203,12 @@ export function buildCvContext(cv: CVState, lastUserMessage: string | undefined)
       `\n## Full Detail Context\n` +
       `(Included because your request was a whole-CV review. Empty arrays mean the section is genuinely empty — do not invent content.)\n` +
       `${JSON.stringify({ experience: cv.experience, projects: cv.projects }, null, 2)}\n`;
-  } else if (decision.mode === "targeted" && decision.entries.length > 0) {
+  } else if (sections.length > 0) {
+    const detail = Object.fromEntries(sections.map((section) => [section, cv[section]]));
     context +=
       `\n## Full Detail Context\n` +
-      `(Included for the specific entries you mentioned)\n` +
-      `${JSON.stringify(decision.entries, null, 2)}\n`;
+      `(Every entry of the sections the request may touch. Change only the entries the user asked about and copy the others exactly as they are.)\n` +
+      `${JSON.stringify(detail, null, 2)}\n`;
   }
 
   return context;
