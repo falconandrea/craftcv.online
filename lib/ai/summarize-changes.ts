@@ -7,14 +7,51 @@
  * Why per-item filtering matters: the AI Optimize prompt instructs the LLM
  * to return the ENTIRE array for any modified section (e.g. all experience
  * entries even when only one was edited). Listing every returned item would
- * mislead the user into thinking everything was modified. We compare item by
- * item with deep equality and surface only real changes.
+ * mislead the user into thinking everything was modified. We look each item up
+ * by content and surface only real changes.
  */
 
 import type { CVState, CVPatch } from "@/state/types";
 
 /** Deep equality via canonical JSON. Sufficient for plain CV data (no Dates/Functions). */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Entry content regardless of key order; a blank field counts as a missing one. */
+const contentKey = (entry: object, ignoreTldr = false): string =>
+    JSON.stringify(
+        Object.entries(entry)
+            .filter(([key, value]) => value !== undefined && value !== null && value !== "" && !(ignoreTldr && key === "tldr"))
+            .sort(([a], [b]) => a.localeCompare(b)),
+    );
+
+/**
+ * One line per entry whose content is not in the CV yet. Entries are looked up
+ * by content, not position: adding or moving one shifts all those after it.
+ */
+function entryLines<T extends object>(
+    proposed: T[] | undefined,
+    current: T[],
+    heading: string,
+    label: (entry: T) => string,
+): string[] {
+    if (!proposed) return [];
+
+    const known = current.map((entry) => contentKey(entry));
+    const knownWithoutTldr = current.map((entry) => contentKey(entry, true));
+    const lines = proposed
+        .filter((entry) => !known.includes(contentKey(entry)))
+        .map((entry) => {
+            // The diff does not show the TL;DR, so say when nothing else changed.
+            const onlyTldr = knownWithoutTldr.includes(contentKey(entry, true));
+            return `${heading}: ${label(entry)}${onlyTldr ? " (TL;DR only)" : ""}`;
+        });
+
+    const reordered =
+        lines.length === 0 &&
+        proposed.length === current.length &&
+        proposed.some((entry, i) => contentKey(entry) !== known[i]);
+    return reordered ? [`${heading}: order changed`] : lines;
+}
 
 /**
  * Builds the bullet-point summary shown in the PROPOSED_CHANGES panel.
@@ -33,37 +70,12 @@ export function summarizeChanges(patch: CVPatch, currentCV: CVState): string[] {
         const count = patch.skills.length;
         lines.push(`🛠️ Skills: ${count} item${count !== 1 ? "s" : ""} (${patch.skills.slice(0, 3).join(", ")}${count > 3 ? "…" : ""})`);
     }
-    if (patch.experience !== undefined) {
-        patch.experience.forEach((e, i) => {
-            // Only list entries that actually differ from the corresponding current CV entry.
-            // The LLM is instructed to return the full array even when only one entry changed;
-            // listing unchanged entries misleads the user into thinking everything was modified.
-            if (!same(e, currentCV.experience[i])) {
-                lines.push(`💼 Experience: "${e.role}" at ${e.company}`);
-            }
-        });
-    }
-    if (patch.education !== undefined) {
-        patch.education.forEach((e, i) => {
-            if (!same(e, currentCV.education[i])) {
-                lines.push(`🎓 Education: "${e.degree}" – ${e.institution}`);
-            }
-        });
-    }
-    if (patch.certifications !== undefined) {
-        patch.certifications.forEach((c, i) => {
-            if (!same(c, currentCV.certifications[i])) {
-                lines.push(`🏅 Certification: "${c.title}" by ${c.issuer}`);
-            }
-        });
-    }
-    if (patch.projects !== undefined) {
-        patch.projects.forEach((p, i) => {
-            if (!same(p, currentCV.projects[i])) {
-                lines.push(`🚀 Project: "${p.name}"`);
-            }
-        });
-    }
+    lines.push(
+        ...entryLines(patch.experience, currentCV.experience, "💼 Experience", (e) => `"${e.role}" at ${e.company}`),
+        ...entryLines(patch.education, currentCV.education, "🎓 Education", (e) => `"${e.degree}" – ${e.institution}`),
+        ...entryLines(patch.certifications, currentCV.certifications, "🏅 Certification", (c) => `"${c.title}" by ${c.issuer}`),
+        ...entryLines(patch.projects, currentCV.projects, "🚀 Project", (p) => `"${p.name}"`),
+    );
     if (patch.languages !== undefined && !same(patch.languages, currentCV.languages)) {
         const langs = patch.languages.map((l) => `${l.language} (${l.proficiency})`).join(", ");
         lines.push(`🌐 Languages: ${langs}`);

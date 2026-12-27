@@ -19,6 +19,16 @@ Font.register({
   ],
 });
 
+// About one line of body text. Anything longer (a pasted URL) must still be
+// split, or it would run off the page.
+const MAX_UNSPLIT_LENGTH = 80;
+
+// react-pdf hyphenates by default, and the inserted hyphen ends up in the
+// extracted text: an ATS reads "Spe-cialized" instead of "Specialized".
+Font.registerHyphenationCallback((word) =>
+  word.length > MAX_UNSPLIT_LENGTH ? (word.match(/.{1,10}/gu) ?? [word]) : [word],
+);
+
 /**
  * react-pdf caches a font's load promise even when it rejects, which would make
  * every later render fail until a page reload. Call after a failed render.
