@@ -179,3 +179,32 @@ describe("Optimize message input boundary", () => {
     expect((await res.json()).groundingStatus).toBe("validated");
   });
 });
+
+describe("answers cut off by reasoning", () => {
+  const cutOff = { choices: [{ finish_reason: "length", message: { content: "" } }], usage: { prompt_tokens: 100, completion_tokens: 4000 } };
+  const input = { system: "System", messages: history, maxOutputTokens: 4000 };
+  const openRouter = { ...legacy, AI_PROVIDER_BASE_URL: "https://openrouter.ai/api/v1", AI_PROVIDER_MODEL: "deepseek/deepseek-v4.1-flash" };
+
+  it("retries once without reasoning and counts the tokens of both attempts", async () => {
+    openai.mockResolvedValueOnce(cutOff);
+    const result = await resolveOptimizeProvider(openRouter).generate(input);
+    expect(openai).toHaveBeenCalledTimes(2);
+    expect(openai.mock.calls[0][0]).not.toHaveProperty("reasoning");
+    expect(openai.mock.calls[1][0]).toMatchObject({ reasoning: { enabled: false } });
+    expect(result).toMatchObject({ text: json, complete: true, inputTokens: 223, outputTokens: 4045 });
+  });
+
+  it("stops after the second cut-off answer", async () => {
+    openai.mockResolvedValue(cutOff);
+    expect((await resolveOptimizeProvider(openRouter).generate(input)).complete).toBe(false);
+    expect(openai).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry where turning reasoning off is unverified, or when the answer is complete", async () => {
+    await resolveOptimizeProvider(openRouter).generate(input);
+    expect(openai).toHaveBeenCalledTimes(1);
+    openai.mockResolvedValueOnce(cutOff);
+    expect((await resolveOptimizeProvider(legacy).generate(input)).complete).toBe(false);
+    expect(openai).toHaveBeenCalledTimes(2);
+  });
+});
