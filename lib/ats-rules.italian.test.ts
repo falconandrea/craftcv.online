@@ -228,7 +228,8 @@ describe("IT and EN parity on rendered CVs", () => {
     expect(statuses(it)).toEqual(statuses(en));
     expect(it.checks).toHaveLength(16);
     expect(it.lintScore).toBe(en.lintScore);
-  });
+    // Two real PDF renders plus the font load: about 1 s, over 5 s on a busy machine.
+  }, 20_000);
 });
 
 describe("IT and EN parity on text with other verbs and headings", () => {
