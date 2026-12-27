@@ -8,9 +8,10 @@
 - **Branch**: `feat/ats-check-without-ai`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
-- **AI Optimize entry text and cut-off answers** (2026-12-27): fixed on `fix/optimize-untouched-entries`, pending merge. The user checked rewrite, promotion, removal and certification order locally with the real model. A one-line "add a promotion" request still varies: in 4 replays with a made-up CV, one proposed no new role and one dropped another job, flagged as removed. Finding F-10 in [AI_PROMPTS.md](../../docs/AI_PROMPTS.md).
-- **PDF hyphenation**: exported PDFs split words at line ends ("Spe-cialized"), which parsers can misread. Not started.
+- **AI Optimize promotions**: a one-line "add a promotion" request without title and bullets still varies between runs; it can propose no new role or drop another job, flagged as removed. The rest of finding F-10 was released in PR #35 and checked in production by the user on 2026-12-27.
+- **PDF hyphenation and change summary** (2026-12-27): fixed on `fix/pdf-hyphenation-and-docs`, pending merge. Exports no longer split words at line ends, and the proposal summary no longer lists entries that only moved.
 - **Home mobile LCP** (2026-12-23): 6.4 s on PageSpeed, performance 78; the measured element is the cookie banner text. Fix released in PRs #28/#29 (2026-12-23): the heading and intro no longer fade in, so the heading becomes the LCP element. PageSpeed rerun still not done. Numbers in the [positioning plan](../features/online-positioning/plan.md).
+- **PDF text after accented letters**: when an accented letter ("È") is rendered before its base letter ("E") in the same page session, later exports show the base letter but lose it in the extracted text. It predates 2026-12-27 and a page reload clears it. Likely cause: glyphs cached without their code points in `@react-pdf`. Not started.
 - **PDF font / a11y**: screen readers not verified. Greys using `text-white/30-40` in ATS results remain.
 - **Live AI checks**:
   - Grounding gates for invented metrics and protected dates are unexercised: earlier manual refusals never reached the validator or UI gates.

@@ -4,6 +4,16 @@ User-visible changes, grouped by the date a pull request was merged into `main` 
 
 Some work reached `main` without a pull request and is not listed. That includes the first version of the deterministic ATS rules and of the AI grounding checks, both committed in July 2026.
 
+## 2026-12-27
+
+- AI Optimize keeps the text of the jobs and projects you did not ask to change ([#35](https://github.com/falconandrea/craftcv.online/pull/35)).
+- AI Optimize retries once when the answer is cut off, instead of asking for a smaller request ([#35](https://github.com/falconandrea/craftcv.online/pull/35)).
+
+## 2026-12-26
+
+- ATS checker: the 16 rule-based checks can run without the AI review, which stays available afterwards on the same file ([#33](https://github.com/falconandrea/craftcv.online/pull/33)).
+- AI Optimize no longer moves dates between jobs or certifications when entries are added or reordered, and points out new and removed entries ([#33](https://github.com/falconandrea/craftcv.online/pull/33)).
+
 ## 2026-12-23
 
 - The home page heading and introduction appear without a fade-in, and `llms.txt` has a links section ([#29](https://github.com/falconandrea/craftcv.online/pull/29)).
