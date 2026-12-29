@@ -1,6 +1,6 @@
 # 📊 Progress Logic
 
-> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PRs #28/#29 (home mobile LCP), released on 2026-12-23. Before it, PR #27 (brand signals #25, editor toolbar on small screens #26) was deployed the same day; served pages and editor layout checked in production, manual production checklist reported done by the user.
+> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PRs #28/#29 (home mobile LCP and `llms.txt` links), released on 2026-12-23 and confirmed by PageSpeed. Before it, PR #27 (brand signals #25, editor toolbar on small screens #26) was deployed the same day; served pages and editor layout checked in production, manual production checklist reported done by the user.
 > **Last Update**: 2026-12-25
 
 ## Current Context
@@ -10,7 +10,6 @@
 ## Open Items (unverified or pending)
 - **AI Optimize promotions**: a one-line "add a promotion" request without title and bullets still varies between runs; it can propose no new role or drop another job, flagged as removed. The rest of finding F-10 was released in PR #35 and checked in production by the user on 2026-12-27.
 - **PDF hyphenation and change summary** (2026-12-27): fixed on `fix/pdf-hyphenation-and-docs`, pending merge. Exports no longer split words at line ends, and the proposal summary no longer lists entries that only moved.
-- **Home mobile LCP** (2026-12-23): 6.4 s on PageSpeed, performance 78; the measured element is the cookie banner text. Fix released in PRs #28/#29 (2026-12-23): the heading and intro no longer fade in, so the heading becomes the LCP element. PageSpeed rerun still not done. Numbers in the [positioning plan](../features/online-positioning/plan.md).
 - **PDF text after accented letters**: when an accented letter ("È") is rendered before its base letter ("E") in the same page session, later exports show the base letter but lose it in the extracted text. It predates 2026-12-27 and a page reload clears it. Likely cause: glyphs cached without their code points in `@react-pdf`. Not started.
 - **PDF font / a11y**: screen readers not verified. Greys using `text-white/30-40` in ATS results remain.
 - **Live AI checks**:
