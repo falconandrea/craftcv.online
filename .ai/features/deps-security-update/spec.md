@@ -6,6 +6,8 @@
 
 The lockfile carries no known vulnerability and `next` is on its latest requested patch, with no visible change to the app. The audit of 2026-12-29 reports 13 vulnerabilities (5 moderate, 6 high, 2 critical), all in development dependencies; `npm audit --omit=dev` reports 0.
 
+The `next` bump is also a production security update, which `npm audit` did not report: 16.5.2 fixes 8 advisories (5 high, 3 moderate) affecting 16.5.1. From the code, the only one that applies here is [GHSA-ccxq-p9j9-rxm5](https://github.com/vercel/next.js/security/advisories/GHSA-ccxq-p9j9-rxm5) (moderate): font downloads at build time through `next/font/google`, used in `app/layout.tsx`. Production stays on 16.5.1 until this is released to `main`.
+
 ## Behavior
 
 1. `next` and `eslint-config-next` move from 16.5.1 to 16.5.3, pinned exactly. No other line of `package.json` changes.
