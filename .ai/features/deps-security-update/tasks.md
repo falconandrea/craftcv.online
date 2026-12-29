@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md). All commands run in a shell-capable session on Node 22
 
 ## T1 — Next 16.5.3
 
-Status: open
+Status: done
 
 - On `feat/deps-security-update` from the latest `develop`, record the baseline (`npm ci`, `npm audit`, `npm run check`).
 - Pin `next` and `eslint-config-next` to `16.5.3` with `--save-exact --package-lock-only --ignore-scripts`. Commit.
@@ -14,7 +14,7 @@ Verify: `npm ci` with no flags, then `npm run check`. If `npm ci` fails at this 
 
 ## T2 — Clear the audit
 
-Status: open
+Status: done
 Depends on: T1
 
 - Run `npm audit fix --legacy-peer-deps --package-lock-only --ignore-scripts`. Commit.
@@ -25,7 +25,7 @@ Verify: `npm ci` with no flags, `npm audit`, `npm audit --omit=dev`, `npm ls`; a
 
 ## T3 — Gate, build and PDF checks
 
-Status: open
+Status: done
 Depends on: T2
 
 - Run `npm run check`, then `npm run build` with `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` pointing to a mock outside the repo.
@@ -37,7 +37,7 @@ Verify: commands and results reported as they come out; anything that cannot run
 
 ## T4 — Progress line and draft PR
 
-Status: open
+Status: in-progress
 Depends on: T3
 
 - Revise the Dependencies line in `.ai/memory/progress.md` with the real audit result.
