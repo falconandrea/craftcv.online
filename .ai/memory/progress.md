@@ -28,7 +28,7 @@
 - **Per-process state**: rate limits and the stats queue live in one process (single container). Multiple replicas would need a shared store.
 - **Keyword matching**: keywords match on non-word-character boundaries, so "ASP.NET" no longer counts as ".NET" (since 2026-12-08).
 - **Uploads**: Traefik has no body limit; `readFormDataLimited` caps the multipart stream in `analyze-ats` and `import-pdf`. In the PDF dialog the replace confirmation appears before file validation.
-- **Dependencies**: `npm audit --omit=dev` reported 0 on 2026-12-11; remaining advisories are dev-only, mostly under `vitest`.
+- **Dependencies**: `npm audit` and `npm audit --omit=dev` reported 0 on 2026-12-29 (`next` 16.5.3). Plain `npm audit fix` crashed with `edgesOut`; the lockfile was generated with `--legacy-peer-deps --package-lock-only`, `npm ci` needs no flag.
 - **Clarity**: replays recorded before a deploy lose their CSS because Next.js hashes stylesheet names; expected.
 - **React Doctor**: 59/100, with three pre-existing ATS warnings.
 
