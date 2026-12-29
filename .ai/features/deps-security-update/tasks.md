@@ -37,7 +37,7 @@ Verify: commands and results reported as they come out; anything that cannot run
 
 ## T4 — Progress line and draft PR
 
-Status: in-progress
+Status: done
 Depends on: T3
 
 - Revise the Dependencies line in `.ai/memory/progress.md` with the real audit result.

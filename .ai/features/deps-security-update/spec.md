@@ -27,7 +27,7 @@ Not covered: other major upgrades of direct dependencies, non-security updates c
 
 - Baseline: `npm ci` succeeds, `npm run check` passes (58 files, 941 tests).
 - Candidate: `npm ci` without flags exits 0, `npm audit` reports 0, `npm ls` exits 0, a later plain `npm install --package-lock-only` changes nothing, `npm run check` passes 941 tests.
-- Lockfile: 109 entries change by version. In production only `next`, `@next/env` and `@next/swc-*`. In development, among others: `vite` 8.1.4→8.4.6, `rolldown` 1.1.5→1.6.0, `vitest` 4.1.10→4.1.12, `undici` 7.30.0→7.30.5, `cross-spawn` 7.0.6→7.1.2, `parse5` 8.0.1→8.1.1. npm 11 without the legacy flag gives a diff of the same size.
+- Lockfile: 109 entries differ (68 version changes, 10 added, 31 removed). In production only `next`, `@next/env` and `@next/swc-*`. In development, among others: `vite` 8.1.4→8.4.6, `rolldown` 1.1.5→1.6.0, `vitest` 4.1.10→4.1.12, `undici` 7.30.0→7.30.5, `cross-spawn` 7.0.6→7.1.2, `parse5` 8.0.1→8.1.1. npm 11 without the legacy flag gives a diff of the same size.
 
 These are planning measurements: the implementation repeats them on the branch, and resolved versions may differ if the registry has moved.
 
