@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Majors are planned by hand; security updates are not affected.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
