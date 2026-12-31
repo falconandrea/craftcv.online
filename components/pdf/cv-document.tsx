@@ -320,20 +320,12 @@ export function CVDocument({ cv }: CVDocumentProps) {
             >
               <View style={styles.entryHeaderRow}>
                 <Text style={styles.entryTitle}>{entry.role}</Text>
-                <View
-                  style={{ flexDirection: "row", alignItems: "baseline" }}
-                >
-                  <Text style={styles.entryDate}>
-                    {formatDate(entry.startDate, lang)} –{" "}
-                    {formatDate(entry.endDate, lang)}
-                  </Text>
-                  {entry.location && (
-                    <Text style={styles.entryLocation}>
-                      {" "}
-                      • {entry.location}
-                    </Text>
-                  )}
-                </View>
+                {/* One text run: react-pdf 4.9 trims the leading space of a separate <Text>. */}
+                <Text style={styles.entryDate}>
+                  {formatDate(entry.startDate, lang)} –{" "}
+                  {formatDate(entry.endDate, lang)}
+                  {entry.location && ` • ${entry.location}`}
+                </Text>
               </View>
               <Text style={styles.entryCompany}>{entry.company}</Text>
               <View style={styles.bulletList}>
