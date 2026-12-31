@@ -149,7 +149,7 @@ ${truncatedText}
 
     const rawContent = completion.choices[0]?.message?.content ?? "{}";
     // Only well-formed sections survive; malformed model output is dropped.
-    const parsed = sanitizeImportedCV(parseJsonObject(rawContent));
+    const parsed = sanitizeImportedCV(parseJsonObject(rawContent), truncatedText);
 
     // --- 4. Basic validation ---
     if (!hasImportedContent(parsed)) {

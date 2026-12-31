@@ -23,6 +23,7 @@ import type {
   PersonalInfo,
   Project,
 } from "@/state/types";
+import { displayUrl } from "@/lib/url";
 
 type RawRecord = Record<string, unknown>;
 
@@ -75,7 +76,32 @@ function sanitizeCustomSection(value: unknown): CustomSection | undefined {
   return { title: toText(value.title) || "Interests", content: toText(value.content) };
 }
 
-export function sanitizeImportedCV(raw: unknown): Partial<CVState> {
+/** Comparison key: same page regardless of protocol, "www.", case or trailing slash. */
+function urlKey(url: string): string {
+  return displayUrl(url).replace(/\/+$/, "").toLowerCase();
+}
+
+/** Counts whole-URL matches: "a.dev" is not counted inside "a.dev/projects" or "me@a.dev". */
+function countUrl(key: string, text: string): number {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const plainText = text.toLowerCase().replace(/https?:\/\//g, "").replace(/\bwww\./g, "");
+  return [...plainText.matchAll(new RegExp(`(?<![\\w@./-])${escaped}/?(?![\\w/?#=-]|\\.\\w)`, "g"))].length;
+}
+
+/**
+ * Drops the project URLs the model also listed as personal links. A URL the PDF
+ * shows more than once stays: it can be both a contact link and a project link.
+ */
+function dropProjectLinks(links: string[], projects: Project[], sourceText: string): string[] {
+  const projectKeys = new Set(projects.map((project) => urlKey(project.link)).filter(Boolean));
+  return links.filter((link) => {
+    const key = urlKey(link);
+    return !projectKeys.has(key) || countUrl(key, sourceText) > 1;
+  });
+}
+
+/** @param sourceText - Text extracted from the PDF, used to tell contact links from project links. */
+export function sanitizeImportedCV(raw: unknown, sourceText = ""): Partial<CVState> {
   if (!isRecord(raw)) return {};
 
   const result: Partial<CVState> = {};
@@ -124,6 +150,9 @@ export function sanitizeImportedCV(raw: unknown): Partial<CVState> {
     tldr: optionalText(item.tldr),
   }));
   if (projects) result.projects = projects;
+  if (personalInfo && projects) {
+    personalInfo.links = dropProjectLinks(personalInfo.links, projects, sourceText);
+  }
 
   const languages = mapEntries<Language>(raw.languages, (item) => ({
     language: toText(item.language),
