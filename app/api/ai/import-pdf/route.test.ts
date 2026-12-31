@@ -65,6 +65,22 @@ describe("POST /api/ai/import-pdf", () => {
     });
   });
 
+  it("keeps project URLs out of the personal links", async () => {
+    getText.mockResolvedValue({
+      text: "Ada\ngithub.com/ada • ada.dev • engine.io\nPROJECTS\nNotes • ada.dev/projects/notes\nEngine • https://www.engine.io/",
+    });
+    reply(JSON.stringify({
+      personalInfo: { fullName: "Ada", links: ["github.com/ada", "ada.dev", "engine.io", "https://ada.dev/projects/notes/"] },
+      projects: [{ name: "Notes", link: "ada.dev/projects/notes" }, { name: "Engine", link: "https://www.engine.io/" }],
+    }));
+    const { data } = await (await upload()).json();
+    // engine.io is printed twice: in the contacts and with its project.
+    expect(data.personalInfo.links).toEqual(["github.com/ada", "ada.dev", "engine.io"]);
+    expect(data.projects.map((project: { link: string }) => project.link)).toEqual([
+      "ada.dev/projects/notes", "https://www.engine.io/",
+    ]);
+  });
+
   it.each(['{"experience":"nope"}', '{"experience":[],"skills":[],"summary":""}', "{}"])(
     "answers 422 when the output has no usable content: %s", async content => {
       reply(content);
