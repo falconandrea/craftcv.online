@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { SettingsDialog } from "./settings-dialog";
 import { useCVStore } from "@/state/store";
@@ -150,7 +150,7 @@ describe("SettingsDialog open/discard/save flow (toolbar wiring)", () => {
     expect(draftValue()).toBe("it");
   });
 
-  it("outside pointerdown discards the draft and reopening shows the saved language", async () => {
+  it("outside click discards the draft and reopening shows the saved language", async () => {
     render(React.createElement(ToolbarHarness));
 
     openFromToolbar();
@@ -159,8 +159,14 @@ describe("SettingsDialog open/discard/save flow (toolbar wiring)", () => {
     // after the layer mounts, so wait one macrotask before dismissing.
     await new Promise((resolve) => setTimeout(resolve, 0));
 
+    // Full press: Radix dismisses on pointerdown or on the click that follows,
+    // depending on the version.
     fireEvent.pointerDown(document.body);
-    expectDialog(false);
+    fireEvent.mouseDown(document.body);
+    fireEvent.pointerUp(document.body);
+    fireEvent.mouseUp(document.body);
+    fireEvent.click(document.body);
+    await waitFor(() => expectDialog(false));
     expect(useCVStore.getState().cvLanguage).toBe("it");
 
     openFromToolbar();

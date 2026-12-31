@@ -7,8 +7,7 @@
  * Audit result (2026-10): schema verified complete against CVState
  * (cvLanguage, personalInfo incl. phone/timezone, summary, experience with
  * tldr, education, skills, certifications, projects with tldr, languages,
- * customSection). Injection defense present. Text preserved verbatim from
- * the audited baseline.
+ * customSection). Injection defense present.
  *
  * This module must stay dependency-free (no route/runtime imports).
  */
@@ -30,7 +29,7 @@ Your ONLY task is to read raw text extracted from a PDF resume and return a stru
 4. For dates, use the format "YYYY-MM" (e.g. "2022-03"). If only the year is available, use "YYYY-01".
 5. If the end date of an experience is "Present", "Current", "Ongoing" or similar, set endDate to null.
 6. Keep the extracted text in the SAME LANGUAGE as the original PDF. Do NOT translate anything.
-7. For the "links" field in personalInfo, extract all URLs found (LinkedIn, GitHub, portfolio, personal site, etc.).
+7. For the "links" field in personalInfo, extract only the candidate's own contact and profile URLs (LinkedIn, GitHub, portfolio, personal site, etc.), usually listed with the contact details. A URL shown with a project belongs ONLY in that project's "link" field, never in personalInfo.
 8. For skills, extract them as a flat array of strings. Combine all skill categories into one flat list.
 9. For "phone" in personalInfo, extract the phone number with its international prefix when available (e.g. "+39 333 123 4567"). Use an empty string when absent.
 10. For "timezone" in personalInfo, extract a timezone label when explicitly stated (e.g. "CET (UTC+1)"). Use an empty string when absent — never guess one.

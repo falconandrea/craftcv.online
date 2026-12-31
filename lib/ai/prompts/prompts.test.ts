@@ -401,6 +401,9 @@ describe("import-pdf prompt contract", () => {
       "SAME LANGUAGE as the original PDF"
     );
     expect(IMPORT_PDF_SYSTEM_PROMPT).toContain(
+      `belongs ONLY in that project's "link" field`
+    );
+    expect(IMPORT_PDF_SYSTEM_PROMPT).toContain(
       "join/merge those wrapped lines back into a single continuous sentence"
     );
   });
