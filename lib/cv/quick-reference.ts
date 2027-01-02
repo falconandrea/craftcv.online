@@ -20,7 +20,7 @@ export interface QuickReference {
     tldr?: string;
     link: string;
   }[];
-  topSkills: string[];
+  skills: string[];
   certs: {
     title: string;
     issuer: string;
@@ -53,7 +53,9 @@ export function buildQuickReference(cv: CVState): QuickReference {
     return a.name.localeCompare(b.name);
   });
 
-  const topSkills = sortedSkills.slice(0, 15).map(s => s.name);
+  // Every skill, never a top N: a skills patch replaces the whole array, so the
+  // model would delete the ones it cannot see.
+  const skills = sortedSkills.map(s => s.name);
 
   // Determine current title from the first "Present" job, or fallback to the very first job
   const currentJob = cv.experience.find(e => !e.endDate) || cv.experience[0];
@@ -79,7 +81,7 @@ export function buildQuickReference(cv: CVState): QuickReference {
       tldr: p.tldr,
       link: p.link || "",
     })),
-    topSkills,
+    skills,
     certs: cv.certifications.map(c => ({
       title: c.title,
       issuer: c.issuer,
@@ -139,8 +141,8 @@ export function toPromptString(ref: QuickReference): string {
     });
   }
 
-  if (ref.topSkills && ref.topSkills.length > 0) {
-    output += `\n[ TOP SKILLS ]\n${ref.topSkills.join(", ")}\n`;
+  if (ref.skills && ref.skills.length > 0) {
+    output += `\n[ SKILLS ]\n${ref.skills.join(", ")}\n`;
   }
 
   if (ref.certs && ref.certs.length > 0) {

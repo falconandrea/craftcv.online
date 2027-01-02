@@ -65,7 +65,7 @@ Backend developer with 6 years across APIs and data platforms.
 - OpenTodo (Maintainer) — https://git.example.com/opentodo
   TLDR: Open-source task CLI in Go.
 
-[ TOP SKILLS ]
+[ SKILLS ]
 Node.js, PostgreSQL, Docker, REST, Git
 
 [ LANGUAGES ]

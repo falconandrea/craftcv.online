@@ -58,7 +58,7 @@ describe("optimize route pipeline — snapshot + grounding regression", () => {
     expect(promptStr.length).toBeGreaterThan(0);
     expect(promptStr).toContain("Senior Engineer");
     expect(promptStr).toContain("Analytical Engines Inc.");
-    expect(ref.topSkills).toContain("TypeScript");
+    expect(ref.skills).toContain("TypeScript");
 
     // Determinism: same CV → same snapshot bytes
     const ref2 = buildQuickReference(baseCv);
