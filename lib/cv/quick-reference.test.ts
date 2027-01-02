@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildQuickReference, toPromptString } from "./quick-reference";
-import { defaultCVState } from "@/state/types";
+import { defaultCVState, type CVState } from "@/state/types";
 
 describe("buildQuickReference", () => {
   it("computes currentTitle correctly", () => {
@@ -139,6 +139,25 @@ describe("toPromptString", () => {
     expect(ref.summary).toBe("Don't blank me.");
     expect(ref.languages).toEqual([{ language: "Italian", proficiency: "Native" }]);
     expect(ref.customSection).toEqual({ title: "Hobbies", content: "Chess" });
+  });
+
+  it("shows the model every section it may replace", () => {
+    // The type makes `tsc` fail here when a CV section is added: give it a
+    // marker, then add the section to QuickReference and toPromptString.
+    const marked: Required<Omit<CVState, "personalInfo" | "cvLanguage">> = {
+      summary: "summary-marker",
+      experience: [{ company: "experience-marker", role: "Dev", startDate: "2020", endDate: null, description: "" }],
+      skills: ["skills-marker"],
+      certifications: [{ title: "certifications-marker", issuer: "", year: "" }],
+      projects: [{ name: "projects-marker", role: "", link: "", description: "" }],
+      education: [{ degree: "education-marker", institution: "", location: "", year: "" }],
+      languages: [{ language: "languages-marker", proficiency: "" }],
+      customSection: { title: "Interests", content: "customSection-marker" },
+    };
+    const output = toPromptString(buildQuickReference({ ...defaultCVState, ...marked }));
+    for (const section of Object.keys(marked)) {
+      expect(output, `toPromptString must include ${section}: the model blanks sections it cannot see`).toContain(`${section}-marker`);
+    }
   });
 
   it("REGRESSION (review): per-entry locations are part of the AI context", () => {

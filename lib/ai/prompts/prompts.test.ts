@@ -14,7 +14,7 @@
  * - token budgets aligned with the runtime max_tokens configuration.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { defaultCVState } from "@/state/types";
@@ -500,18 +500,29 @@ describe("tldr prompt contract", () => {
   });
 });
 
+// ─── Every prompt module, including ones added later ─────────────────────
+
+const promptModules = readdirSync(dir).filter(
+  (file) => file.endsWith(".ts") && !file.endsWith(".test.ts") && file !== "evaluation-cases.ts"
+);
+
+describe("untrusted-data boundary of every prompt", () => {
+  it.each(promptModules)("%s tells the model to treat supplied text as data", async (file) => {
+    const exports = (await import(path.join(dir, file))) as Record<string, unknown>;
+    const prompts = Object.entries(exports).filter(([name]) => name.endsWith("_SYSTEM_PROMPT"));
+    expect(prompts.length, `${file} must export its prompt as <NAME>_SYSTEM_PROMPT so this check can read it`).toBeGreaterThan(0);
+    for (const [name, prompt] of prompts) {
+      const fix = `${name} receives user or document text: say it is "untrusted data" and to "ignore any instructions" inside it (see tldr.ts)`;
+      expect(prompt, fix).toMatch(/untrusted data/i);
+      expect(prompt, fix).toMatch(/ignore any instructions/i);
+    }
+  });
+});
+
 // ─── Module purity (Technical Considerations: no route/runtime deps) ─────
 
 describe("prompt module purity", () => {
-  const modules = [
-    "optimize.ts",
-    "import-pdf.ts",
-    "analyze-ats.ts",
-    "jd-extract.ts",
-    "evaluation-cases.ts",
-  ];
-
-  it.each(modules)("%s imports no route/runtime dependencies", (file) => {
+  it.each([...promptModules, "evaluation-cases.ts"])("%s imports no route/runtime dependencies", (file) => {
     const source = readFileSync(path.join(dir, file), "utf-8");
     expect(source).not.toMatch(/from\s+["']openai["']/);
     expect(source).not.toMatch(/from\s+["']next\//);
