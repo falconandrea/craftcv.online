@@ -1,13 +1,14 @@
 # 📊 Progress Logic
 
 > **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PRs #28/#29 (home mobile LCP and `llms.txt` links), released on 2026-12-23 and confirmed by PageSpeed. Before it, PR #27 (brand signals #25, editor toolbar on small screens #26) was deployed the same day; served pages and editor layout checked in production, manual production checklist reported done by the user.
-> **Last Update**: 2026-12-25
+> **Last Update**: 2027-01-02
 
 ## Current Context
 - **Phase**: [ATS check without the AI provider](../features/ats-check-without-ai/spec.md) implemented, pending review. [Brand signals](../features/brand-signals/spec.md) is released; the rest of Phase 1 is in the [positioning plan](../features/online-positioning/plan.md). New ideas stay research notes until the user selects them.
 - **Branch**: `feat/ats-check-without-ai`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
+- **Rules to checks** (2027-01-02): branch `chore/rules-to-checks`, draft PR to `develop`, pending review. Rules that agents had to remember are now tests, lint rules or types, and their text was removed. Context, decisions and open questions are in the PR description.
 - **AI Optimize promotions**: a one-line "add a promotion" request without title and bullets still varies between runs; it can propose no new role or drop another job, flagged as removed. The rest of finding F-10 was released in PR #35 and checked in production by the user on 2026-12-27.
 - **PDF hyphenation and change summary** (2026-12-27): fixed on `fix/pdf-hyphenation-and-docs`, pending merge. Exports no longer split words at line ends, and the proposal summary no longer lists entries that only moved.
 - **PDF text after accented letters**: when an accented letter ("È") is rendered before its base letter ("E") in the same page session, later exports show the base letter but lose it in the extracted text. It predates 2026-12-27 and a page reload clears it. Likely cause: glyphs cached without their code points in `@react-pdf`. Not started.
@@ -37,7 +38,6 @@
 - `GapReport` keeps its own 80/50 keyword bands instead of `SCORE_BANDS`.
 - `/ats-score` has no FAQPage schema on purpose; its H1 waits for keyword research.
 - `public/robots.txt` is static because the Next robots serializer drops `Content-Signal`.
-- `server/deploy.sh` sets `chown -R 1001:1001 data` + `chmod 755` (verified on the VPS 2026-12-11: `drwxr-xr-x 1001 1001`).
 
 ## Suggested Next Actions (not yet prioritized by the user)
 1. Mark the GA4 key events.

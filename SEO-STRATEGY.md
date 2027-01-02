@@ -49,10 +49,8 @@ direction; if it doesn't, revisit before building content.
 
 ### Intentionally NOT changed (trade-offs)
 
-- **`force-dynamic` kept on the root layout.** Removing it would statically
-  prerender pages, but GTM is read from a runtime env (`GTM_ID`) that is not a
-  Docker build ARG — static build = no GTM = analytics regression. Keep dynamic
-  until GTM is migrated to a build-time `NEXT_PUBLIC_GTM_ID` (see to.md).
+- **`force-dynamic` kept on the root layout** while GTM is read from a runtime
+  env. Refs: `deploy-contract.test.ts`.
 - **Static prerender for page routes.** Only `/opengraph-image` and
   `/sitemap.xml` are static; all page routes stay dynamic because of the GTM env
   above. Impact is TTFB and CDN cacheability, not ranking.

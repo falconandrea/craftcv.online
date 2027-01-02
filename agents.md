@@ -59,11 +59,10 @@ Skill details live in the skills themselves; do not preload or copy them here.
 
 ## Project rules
 
-- TypeScript strict mode, no `any` types.
-- No `useEffect` for data fetching; use Server Components or React Query.
+- No data fetching in `useEffect`, helpers included: lint only sees a direct `fetch`.
 - Handle errors on every API route and server action: unhandled failures reach the user as a blank page or a raw 500.
 - Next.js: use the App Router, never the Pages Router.
-- Next.js: keep server-only code (secrets, fs, database) out of `"use client"` files and mark interactive components `"use client"`; otherwise the build fails or server code leaks to the browser.
+- Next.js: mark interactive components `"use client"`.
 
 ## Verification
 
@@ -71,7 +70,7 @@ Skill details live in the skills themselves; do not preload or copy them here.
 - Done gate: before calling a task done, run `npm run check` once (typecheck, ESLint, the Vitest suite; about 15 s, no services needed) and report its real result.
 - A check that needs an unavailable service is reported as not run, never as passed.
 - Manual mode ("verifica manuale" / "manual verify" / "don't run anything"): run nothing; output the exact commands for the user, explain what each verifies and what success looks like, and wait. It overrides the done gate.
-- Checks are tightened freely and loosened only with the user's approval and a stated reason. Loosening covers: edits to `tsconfig.json`, `eslint.config.mjs` or `vitest.config.*` that make a check pass, disable comments, `@ts-ignore`/`@ts-expect-error`, skipped or focused tests, weakened assertions, and `--no-verify`. Show the diff and the reason before updating snapshots. When a rule looks wrong, stop and name it.
+- Checks are tightened freely and loosened only with the user's approval and a stated reason. Loosening covers: edits to `tsconfig.json`, `eslint.config.mjs` or `vitest.config.*` that make a check pass, ESLint disable comments, weakened or removed assertions, and `--no-verify`. Show the diff and the reason before updating snapshots. When a rule looks wrong, stop and name it.
 
 ## Conventions
 
