@@ -46,9 +46,8 @@ Validator exceptions preserve advice but remove patches/reports and set
 Provider usage maps to the existing `ai_optimize_prompt_tokens` and
 `ai_optimize_completion_tokens` counters. Anthropic output usage includes reasoning,
 not just visible text. Estimates remain estimates and are not model-specific tokenizers.
-Logs contain only selected provider, generic error category/numeric HTTP status or
-stop reason; no SDK object, headers, request/response body, key or CV text is logged
-by the Optimize route. Other AI routes' logging is outside this change's scope.
+AI code logs only safe metadata, never SDK errors, keys or CV text. Lint catches the
+common forms, not a CV field logged under a harmless name. Refs: `eslint.config.mjs`.
 
 ## Explicit manual live smoke test (paid)
 

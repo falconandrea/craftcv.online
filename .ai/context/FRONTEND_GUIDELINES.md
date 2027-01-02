@@ -66,7 +66,7 @@ This aesthetic draws inspiration from terminal interfaces, cyberpunk, and 80s/90
   - Preview accessible via "Preview" toggle/modal.
 
 ## Component Patterns
-- **Forms**: Use Shadcn `Form`, `Input`, `Textarea`.
+- **Forms**: Use shadcn `Input`, `Textarea`, `Select` as controlled inputs; no form library.
 - **Lists**: For Experience/Education, use "Repeater" pattern (Add Item, Remove Item, drag-to-reorder if possible).
 - **Icons**: `lucide-react`.
 - **Buttons**: Custom retro-styled with neon borders and glow effects.

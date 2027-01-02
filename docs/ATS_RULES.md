@@ -10,7 +10,7 @@ Applicant Tracking Systems parse CVs as raw text. Any visual complexity can caus
 
 - Tables
 - Columns
-- Icons
+- Icons, except the small vector ones next to direct contacts (they add no text); links never carry one
 - Images
 - Fonts that are not embedded with a Unicode mapping
 - Background colors

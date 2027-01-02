@@ -9,17 +9,22 @@
 
 import type { CVPatch, CVState } from "@/state/types";
 
-/** Every section an AI patch can replace (personalInfo is never patched). */
-const PATCH_KEYS = [
-  "summary",
-  "skills",
-  "experience",
-  "education",
-  "projects",
-  "certifications",
-  "languages",
-  "customSection",
-] as const satisfies ReadonlyArray<keyof CVPatch>;
+/**
+ * Every section an AI patch can replace. `satisfies` makes `tsc` fail when a new
+ * CV section is missing here: without it, stale proposals would overwrite edits
+ * to that section unnoticed. `cvLanguage` is a setting the AI must not change.
+ */
+const PATCH_SECTIONS = {
+  summary: true,
+  skills: true,
+  experience: true,
+  education: true,
+  projects: true,
+  certifications: true,
+  languages: true,
+  customSection: true,
+} satisfies Record<Exclude<keyof CVPatch, "cvLanguage">, true>;
+const PATCH_KEYS = Object.keys(PATCH_SECTIONS) as Array<keyof typeof PATCH_SECTIONS>;
 
 /**
  * Copies the sections `patch` replaces out of `cv`. Deep-cloned so later edits
