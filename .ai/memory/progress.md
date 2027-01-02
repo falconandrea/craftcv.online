@@ -1,16 +1,14 @@
 # 📊 Progress Logic
 
-> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PRs #28/#29 (home mobile LCP and `llms.txt` links), released on 2026-12-23 and confirmed by PageSpeed. Before it, PR #27 (brand signals #25, editor toolbar on small screens #26) was deployed the same day; served pages and editor layout checked in production, manual production checklist reported done by the user.
+> **Current Status**: MVP live at craftcv.online. Every spec-backlog feature has shipped. Latest release: PR #47 on 2026-12-31 (dependency updates, project links kept out of the personal links on PDF import, checks on pull requests), deployed by GitHub Actions.
 > **Last Update**: 2027-01-02
 
 ## Current Context
-- **Phase**: [ATS check without the AI provider](../features/ats-check-without-ai/spec.md) implemented, pending review. [Brand signals](../features/brand-signals/spec.md) is released; the rest of Phase 1 is in the [positioning plan](../features/online-positioning/plan.md). New ideas stay research notes until the user selects them.
-- **Branch**: `feat/ats-check-without-ai`. Fetch before comparing with `origin/main`.
+- **Phase**: no feature in progress. The rest of Phase 1 of the [positioning plan](../features/online-positioning/plan.md) is open. New ideas stay research notes until the user selects them.
+- **Branch**: work starts from `develop`; a release is a merge of `develop` into `main`. Fetch before comparing with `origin/main`.
 
 ## Open Items (unverified or pending)
-- **Rules to checks** (2027-01-02): branch `chore/rules-to-checks`, draft PR to `develop`, pending review. Rules that agents had to remember are now tests, lint rules or types, and their text was removed. Context, decisions and open questions are in the PR description.
 - **AI Optimize promotions**: a one-line "add a promotion" request without title and bullets still varies between runs; it can propose no new role or drop another job, flagged as removed. The rest of finding F-10 was released in PR #35 and checked in production by the user on 2026-12-27.
-- **PDF hyphenation and change summary** (2026-12-27): fixed on `fix/pdf-hyphenation-and-docs`, pending merge. Exports no longer split words at line ends, and the proposal summary no longer lists entries that only moved.
 - **PDF text after accented letters**: when an accented letter ("È") is rendered before its base letter ("E") in the same page session, later exports show the base letter but lose it in the extracted text. It predates 2026-12-27 and a page reload clears it. Likely cause: glyphs cached without their code points in `@react-pdf`. Not started.
 - **PDF font / a11y**: screen readers not verified. Greys using `text-white/30-40` in ATS results remain.
 - **Live AI checks**:
@@ -20,7 +18,7 @@
 - **TL;DR**: reasoning-token consumption on OpenRouter is unproven. Reasoning is disabled only for `deepseek/deepseek-v4.1-flash`.
 - **External config**: GTM events, consent, Traefik forwarded headers and Clarity masking were verified on 2026-12-10. Remaining: mark `pdf_export` and `ats_analysis_completed` as key events in GA4 (Admin → Key events).
 - **AI Coach Markdown**: visual check of a real reply in the chat is pending (shipped in PR #18).
-- **Review 2026-12-11 proposals**: "duplicate per application" (not scheduled). "ATS check without the AI provider" is implemented on `feat/ats-check-without-ai`, pending review; `npm run build` and a browser visual check are not done. See [review](../../docs/review-2026-12-11.md#feature-da-valutare).
+- **Review 2026-12-11 proposals**: "duplicate per application" is not scheduled. See [review](../../docs/review-2026-12-11.md#feature-da-valutare).
 
 ## Known Limits
 - **Grounding**: a renamed company, institution or title with changed dates/year is flagged, not restored; project names and roles are not scanned for invented terms; verb recognition is heuristic. Entry matching ([spec](../features/grounding-entry-matching/spec.md)) has not been tried against a live model.
@@ -56,6 +54,13 @@
 - **Feature specs**: `.ai/features/<slug>/`.
 
 ## Releases (newest first; detail in the PR and its commits)
+- **PR #47** (2026-12-31): 26 minor and patch updates, project URLs kept out of the personal links on PDF import (#46), PDF date spacing (#45), PR checks and Dependabot (#44, #41).
+- **PR #40** (2026-12-29): `/api/health` for uptime monitoring.
+- **PR #39** (2026-12-29): `next` 16.5.3 security update, clean `npm audit`.
+- **PR #37** (2026-12-27): exported PDFs no longer split words at line ends; the AI change summary lists only entries that changed.
+- **PR #35** (2026-12-27): AI Optimize keeps the entries the user did not mention and retries cut-off answers once.
+- **PR #33** (2026-12-26): [ATS check without the AI provider](../features/ats-check-without-ai/spec.md), dates kept on the right entry in AI Optimize.
+- **PRs #27–#29** (2026-12-23): [brand signals](../features/brand-signals/spec.md), editor toolbar on small screens, home mobile LCP (confirmed by PageSpeed), `llms.txt` links.
 - **PR #20** (2026-12-11, verified 2026-12-11/12): [December 11 review](../../docs/review-2026-12-11.md) fixes 1–5 + cleanup. `next` 16.5.1, draft-replace confirmation, keyboard-accessible dashboard cards, stream upload cap, deploy permissions, unused calendar/`date-fns`/SVGs removed. `npm run check` (601 tests) and build passed.
 - **PR #19** (2026-12-10, verified in production): upload `Content-Length` precheck, `canvas` dropped from runtime deps, optimize request typing, smell cleanup S1–S4. GTM v10 export matches the typed events.
 - **PR #18** (2026-12-08): light Markdown in AI Coach replies (`lib/ai/chat-markdown.ts`), Node 24 deploy actions.
