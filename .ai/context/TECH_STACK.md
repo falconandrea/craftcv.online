@@ -34,4 +34,3 @@
 
 ## Development Tools
 - **Linting**: ESLint
-- **Formatting**: Prettier (recommended)

@@ -20,7 +20,7 @@
 3. **Consent**: User confirms "Send anonymized data to AI".
 4. **Process**:
    - System masks PII (Name, Email, Phone).
-   - Sends payload (Masked CV + JD) to `/api/optimize`.
+   - Sends payload (Masked CV + JD) to `/api/ai/optimize`.
    - AI generates tailored content.
 5. **Review**: User sees side-by-side diff or updated fields.
    - User accepts or tweaks changes.

@@ -1,5 +1,7 @@
 # EDITOR_LAYOUT.md
 
+> **Historical planning document.** The layout has shipped and some files named here no longer exist. The code in `app/editor/` and `components/editor/` is authoritative.
+
 ## Editor Layout with Integrated Preview
 
 ### Goal
@@ -312,8 +314,8 @@ export function PreviewContent() {
 
 ## Additional Notes
 
-- The existing [`CVPreview`](components/preview/cv-preview.tsx:19) component can be reused without modifications
-- The global state ([`useCVStore`](state/store.ts:87)) does not require changes
-- The layout must follow the guidelines in [`UI_GUIDELINES.md`](docs/UI_GUIDELINES.md:1)
+- The existing `CVPreview` component can be reused without modifications
+- The global state ([`useCVStore`](../state/store.ts)) does not require changes
+- The layout must follow the guidelines in [`UI_GUIDELINES.md`](UI_GUIDELINES.md)
 - Maintain ATS compatibility for the preview
 - Mode toggle provides better UX for smaller screens by dedicating full space to either editing or previewing
