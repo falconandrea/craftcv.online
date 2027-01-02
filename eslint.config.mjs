@@ -18,15 +18,31 @@ const focusedOrSkippedTest = [
 }));
 
 // SDK errors carry headers and request bodies, which here means CV text. Lint
-// sees shapes, not contents: `{ text }` still passes.
+// sees shapes and names, not contents: `{ value }` still passes.
 const ERROR_NAME = "/^(e|err|error|.*Error)$/";
+const CV_TEXT_NAME = "/^(cv|cvData|currentCV|cvJson|formData|pdfData|messages|content|text|jobDescription|.*(Content|Text|Prompt|JobDescription))$/";
+const SAFE_PROPERTY = "[property.name=/^(length|status)$/]";
 const LOG = "CallExpression[callee.object.name='console']";
+/** A node a logged object takes a value from, through ternaries and fallbacks. */
+const loggedValue = (type, filter) => `${LOG} > ObjectExpression.arguments :matches(${[
+  `Property > ${type}.value`,
+  `ArrayExpression > ${type}.elements`,
+  `ChainExpression > ${type}.expression`,
+  `ConditionalExpression > ${type}.consequent`,
+  `ConditionalExpression > ${type}.alternate`,
+  `LogicalExpression > ${type}.right`,
+  `LogicalExpression[operator!='&&'] > ${type}.left`,
+].join(", ")})${filter}:not(MemberExpression${SAFE_PROPERTY} *):not(CallExpression[callee.name='safeErrorMetadata'] *)`;
 const rawLog = [
   `${LOG} > *.arguments:not(Literal, TemplateLiteral, ObjectExpression, CallExpression[callee.name='safeErrorMetadata'])`,
   `${LOG} MemberExpression[object.name=${ERROR_NAME}][property.name=/^(message|stack|cause)$/]`,
   `${LOG} :matches(CallExpression[callee.name='String'], CallExpression[callee.object.name='JSON'])`,
   `${LOG} > TemplateLiteral.arguments Identifier[name=${ERROR_NAME}]`,
-  `${LOG} > ObjectExpression.arguments > Property > Identifier.value[name=${ERROR_NAME}]`,
+  `${LOG} > TemplateLiteral.arguments Identifier[name=${CV_TEXT_NAME}]:not(MemberExpression${SAFE_PROPERTY} Identifier)`,
+  `${LOG} > TemplateLiteral.arguments MemberExpression:not(${SAFE_PROPERTY}):not(MemberExpression${SAFE_PROPERTY} MemberExpression)`,
+  loggedValue("Identifier", `[name=${ERROR_NAME}]`),
+  loggedValue("Identifier", `[name=${CV_TEXT_NAME}]`),
+  loggedValue("MemberExpression", `:not(${SAFE_PROPERTY}):has(Identifier[name=${CV_TEXT_NAME}])`),
   `${LOG} > ObjectExpression.arguments > SpreadElement > Identifier.argument`,
 ].map(selector => ({
   selector,
@@ -40,8 +56,8 @@ const assistantPrefill = {
 };
 
 const handWrittenOpenGraph = {
-  selector: "Property[key.name='openGraph'] > ObjectExpression.value",
-  message: "Use pageOpenGraph(path) from lib/site.ts: a page's openGraph replaces the root one, so a hand-written object loses og:image and og:site_name.",
+  selector: "Property[key.name='openGraph'] > ObjectExpression.value:not(:has(> SpreadElement:has(> CallExpression[callee.name='pageOpenGraph'])))",
+  message: "Use pageOpenGraph(path) from lib/site.ts: a page's openGraph replaces the root one, so a hand-written object loses og:image and og:site_name. To change a field, spread it: { ...pageOpenGraph(path), title }.",
 };
 
 const eslintConfig = defineConfig([

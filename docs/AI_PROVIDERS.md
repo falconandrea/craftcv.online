@@ -46,8 +46,11 @@ Validator exceptions preserve advice but remove patches/reports and set
 Provider usage maps to the existing `ai_optimize_prompt_tokens` and
 `ai_optimize_completion_tokens` counters. Anthropic output usage includes reasoning,
 not just visible text. Estimates remain estimates and are not model-specific tokenizers.
-AI code logs only safe metadata, never SDK errors, keys or CV text. Lint catches the
-common forms, not a CV field logged under a harmless name. Refs: `eslint.config.mjs`.
+AI code logs only safe metadata, never SDK errors, keys or CV text. Lint
+recognises forms and names, not contents: it rejects raw errors, properties inside a
+template literal, and values named like CV text (`cv`, `messages`, `...Text`). It does not
+see the same data under another name (`{ value }`), in a property with a harmless name
+(`{ role: entry.role }`) or returned by a function. Refs: `eslint.config.mjs`.
 
 ## Explicit manual live smoke test (paid)
 
