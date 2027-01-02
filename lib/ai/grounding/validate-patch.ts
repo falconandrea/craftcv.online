@@ -1094,6 +1094,18 @@ function checkEntries(
     (c) => entryLabel(c.title),
     (c) => [["Year", c.year]]);
 
+  if (patch.skills) {
+    const proposed = new Set(patch.skills.map((skill) => skill.trim().toLowerCase()));
+    for (const skill of cv.skills) {
+      if (!skill.trim() || proposed.has(skill.trim().toLowerCase())) continue;
+      removed.push({
+        term: skill,
+        category: "removed",
+        message: "is missing from the proposal. Applying removes it from your CV.",
+      });
+    }
+  }
+
   return { removed, added };
 }
 

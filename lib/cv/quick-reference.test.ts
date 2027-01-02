@@ -28,7 +28,7 @@ describe("buildQuickReference", () => {
     expect(ref.identity.currentTitle).toBe("Senior Developer");
   });
 
-  it("sorts topSkills by evidence frequency and limits to 15", () => {
+  it("sorts skills by evidence frequency and keeps all of them", () => {
     // Generate 20 skills
     const skills = Array.from({ length: 20 }, (_, i) => `Skill${i}`);
     const cv = {
@@ -55,11 +55,12 @@ describe("buildQuickReference", () => {
     };
 
     const ref = buildQuickReference(cv);
-    expect(ref.topSkills).toHaveLength(15);
+    expect([...ref.skills].sort(), "send every skill: a patch replaces the whole array, so the model deletes the ones it cannot see").toEqual([...skills].sort());
+    expect(toPromptString(ref)).toContain(ref.skills.join(", "));
     // Skill0 should be first (most evidence)
-    expect(ref.topSkills[0]).toBe("Skill0");
+    expect(ref.skills[0]).toBe("Skill0");
     // Skill5 should be second
-    expect(ref.topSkills[1]).toBe("Skill5");
+    expect(ref.skills[1]).toBe("Skill5");
   });
 
   it("handles missing tldr gracefully", () => {
@@ -120,7 +121,7 @@ describe("toPromptString", () => {
     expect(output).toContain("[ ROLES ]");
     expect(output).toContain("- Developer @ Acme (2020 - Present)");
     expect(output).toContain("TLDR: Built great things.");
-    expect(output).toContain("[ TOP SKILLS ]");
+    expect(output).toContain("[ SKILLS ]");
     expect(output).toContain("React, TypeScript");
     expect(output).toContain("[ LANGUAGES ]");
     expect(output).toContain("English (Fluent)");
