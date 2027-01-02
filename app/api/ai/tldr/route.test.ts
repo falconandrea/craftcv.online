@@ -81,7 +81,7 @@ let warnSpy: ReturnType<typeof vi.spyOn>;
 function lastWarnPayload(): Record<string, unknown> {
   expect(warnSpy).toHaveBeenCalled();
   const args = warnSpy.mock.calls[warnSpy.mock.calls.length - 1];
-  const payload = args.find((a) => typeof a === "object" && a !== null);
+  const payload = args.find((a: unknown) => typeof a === "object" && a !== null);
   expect(payload).toBeDefined();
   return payload as Record<string, unknown>;
 }

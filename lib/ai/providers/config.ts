@@ -4,7 +4,7 @@ import type { AiProvider } from "./types";
 
 export class AiConfigurationError extends Error {}
 
-export function resolveOptimizeProvider(env: NodeJS.ProcessEnv = process.env): AiProvider {
+export function resolveOptimizeProvider(env: Partial<NodeJS.ProcessEnv> = process.env): AiProvider {
   const provider = env.AI_OPTIMIZE_PROVIDER ?? "openai_compatible";
   if (provider === "anthropic") {
     const apiKey = env.ANTHROPIC_API_KEY;

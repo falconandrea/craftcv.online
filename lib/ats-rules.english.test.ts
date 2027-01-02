@@ -8,7 +8,7 @@ import { runAllChecks } from "./ats-rules";
  * change pass.
  */
 const header = "Jane Doe\nLondon, United Kingdom • jane.doe@gmail.com • +44 20 7946 0958\nlinkedin.com/in/janedoe • github.com/janedoe • janedoe.dev";
-const cv = (bullets, extra = "") => `${header}\nSUMMARY\nBackend engineer building services.\nEXPERIENCE\nSenior Engineer March 2019 – Present\nAcme\n${bullets.map((x) => "• " + x).join("\n")}\nDeveloper Jan 2016 - Feb 2019\nEDUCATION\nBSc Computer Science 2015\nSKILLS\nGo, Python, Kafka, PostgreSQL\n${extra}`;
+const cv = (bullets: string[], extra = "") => `${header}\nSUMMARY\nBackend engineer building services.\nEXPERIENCE\nSenior Engineer March 2019 – Present\nAcme\n${bullets.map((x) => "• " + x).join("\n")}\nDeveloper Jan 2016 - Feb 2019\nEDUCATION\nBSc Computer Science 2015\nSKILLS\nGo, Python, Kafka, PostgreSQL\n${extra}`;
 const CASES: Record<string, string> = {
   "versioned app names are not metrics": cv([
     "Built a Vue 3 app for the internal sales organisation and its many partners",

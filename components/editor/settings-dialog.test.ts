@@ -29,34 +29,23 @@ vi.mock("@/components/ui/select", async () => {
   const SelectTrigger = ({ children }: SelectDoubleProps) =>
     React.createElement(React.Fragment, null, children);
 
-  const SelectValue = () =>
-    React.createElement(
-      SelectContext.Consumer,
-      null,
-      (ctx: { value: string }) =>
-        React.createElement(
-          "span",
-          { "data-testid": "draft-language-value" },
-          ctx.value,
-        ),
-    );
+  const SelectValue = () => {
+    const { value } = React.useContext(SelectContext);
+    return React.createElement("span", { "data-testid": "draft-language-value" }, value);
+  };
 
-  const SelectContent = ({ children }: SelectDoubleProps) =>
-    React.createElement(
-      SelectContext.Consumer,
-      null,
-      (ctx: { value: string; onValueChange: (value: string) => void }) =>
-        React.createElement(
-          "select",
-          {
-            "data-testid": "draft-language",
-            value: ctx.value,
-            onChange: (event: { target: { value: string } }) =>
-              ctx.onValueChange(event.target.value),
-          },
-          children,
-        ),
+  const SelectContent = ({ children }: SelectDoubleProps) => {
+    const { value, onValueChange } = React.useContext(SelectContext);
+    return React.createElement(
+      "select",
+      {
+        "data-testid": "draft-language",
+        value,
+        onChange: (event: { target: { value: string } }) => onValueChange(event.target.value),
+      },
+      children,
     );
+  };
 
   const SelectItem = ({ value = "", children }: SelectDoubleProps) =>
     React.createElement("option", { value }, children);
