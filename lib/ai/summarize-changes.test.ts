@@ -138,6 +138,14 @@ describe("summarizeChanges — scalar sections", () => {
         expect(lines[0]).toContain("Skills");
     });
 
+    it("lists languages only when the array differs", () => {
+        const cv = makeCv();
+        expect(summarizeChanges({ languages: [{ language: "English", proficiency: "Fluent" }] }, cv)).toEqual([]);
+        expect(summarizeChanges({ languages: [{ language: "English", proficiency: "Native" }] }, cv)).toEqual([
+            "🌐 Languages: English (Native)",
+        ]);
+    });
+
     it("lists custom section only when title or content differs", () => {
         const cv = makeCv();
         expect(summarizeChanges({ customSection: { title: "Interests", content: "" } }, cv)).toEqual([]);

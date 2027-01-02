@@ -24,7 +24,7 @@ npm run check
 
 It runs the type check, ESLint with no warnings allowed and the Vitest suite, and needs no external services. While working, `npx vitest run <file>` runs a single test file. `npm run typecheck`, `npm run lint` and `npm test` run one step each (`npm run lint` alone does not fail on warnings), and `npm run build` checks the production build.
 
-GitHub Actions runs `npm run check` on pull requests to `develop` and `main`, and again before each deploy.
+GitHub Actions runs `npm run check` and `npm run build` on pull requests to `develop` and `main`, and `npm run check` again before each deploy.
 
 ## Branches and pull requests
 

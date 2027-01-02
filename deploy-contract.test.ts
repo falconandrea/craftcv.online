@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, it, expect } from "vitest";
 
@@ -49,11 +49,15 @@ describe("stats volume permissions", () => {
 
 describe("runtime Google Tag Manager id", () => {
   it("keeps the pages dynamic while GTM_ID is read at runtime", () => {
-    const layout = read("app/layout.tsx");
-    if (!/\bGTM_ID\b/.test(layout)) return;
+    // Reads only: the privacy text names GTM_ID without using it.
+    const runtimeRead = /\benv\s*(\??\.\s*|(\?\.)?\[\s*["'`])GTM_ID\b|\{[^{}]*\bGTM_ID\b[^{}]*\}\s*=\s*process\.env\b/;
+    const readers = ["app", "components", "lib"]
+      .flatMap(folder => readdirSync(path.join(__dirname, folder), { recursive: true, encoding: "utf8" }).map(file => path.join(folder, file)))
+      .filter(file => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) && runtimeRead.test(read(file)));
+    if (readers.length === 0) return;
     expect(
-      layout,
-      'keep `export const dynamic = "force-dynamic"` in app/layout.tsx: GTM_ID is not set during the Docker build, so static pages would ship without analytics. To go static, move GTM to a build-time variable first',
+      read("app/layout.tsx"),
+      `keep 'export const dynamic = "force-dynamic"' in app/layout.tsx while ${readers.join(", ")} reads GTM_ID: it is not set during the Docker build, so static pages would ship without analytics. To go static, move GTM to a build-time variable first`,
     ).toMatch(/^export const dynamic = "force-dynamic";/m);
   });
 });
