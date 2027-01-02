@@ -1,5 +1,7 @@
 # UI_GUIDELINES.md
 
+> **Historical document.** It describes the first, neutral look of the editor. The current design rules are in [FRONTEND_GUIDELINES.md](../.ai/context/FRONTEND_GUIDELINES.md).
+
 ## Purpose
 
 Define the visual and interaction guidelines for the **website UI** (editor + preview), not the PDF output.

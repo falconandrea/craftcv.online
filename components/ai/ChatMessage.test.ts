@@ -66,6 +66,14 @@ describe("ChatMessage apply/review actions", () => {
     expect(onApply).not.toHaveBeenCalled();
     expect(setOpen).toHaveBeenCalledWith(true);
   });
+  it("offers no apply or review when the proposal repeats the current CV", () => {
+    const message: AiMessage = { ...baseMessage, proposedChanges: { summary: defaultCVState.summary } };
+    renderToStaticMarkup(React.createElement(ChatMessage, { message, onApply: vi.fn() }));
+    expect(
+      buttons.filter(button => /APPLY|REVIEW/.test(button.label)),
+      "filter the proposal with getEffectivePatch before offering actions: the model often echoes unchanged sections",
+    ).toEqual([]);
+  });
   it("keeps quick apply when the affected sections are unchanged since the request", () => {
     const onApply = vi.fn();
     const message: AiMessage = { ...baseMessage, baseSections: { summary: "" } };

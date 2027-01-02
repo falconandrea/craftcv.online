@@ -1,43 +1,14 @@
 # 🔌 API Contracts
 
-## AI Services
+The route files and their tests are authoritative; this page only says where to look.
 
-### Optimize CV Content
-**URL**: `/api/ai/optimize`
-**Method**: `POST`
-**Auth**: None (Public for MVP, rate-limited)
+| Route | Purpose | Contract |
+|---|---|---|
+| `POST /api/ai/optimize` | AI Coach chat and CV proposals | Body `{ messages, cvData }`, contact fields masked by the client (`lib/ai-client.ts`). Response `{ content, proposedChanges?, groundingReport?, groundingStatus? }`. See [AI_PROMPTS.md](../../docs/AI_PROMPTS.md) |
+| `POST /api/ai/import-pdf` | PDF to CV data | Multipart `file`, response `{ data }` |
+| `POST /api/ai/tldr` | Summary of one experience or project | [AI_PROMPTS.md, section 5](../../docs/AI_PROMPTS.md) |
+| `POST /api/ai/analyze-ats` | ATS check | [ATS_RULES.md](../../docs/ATS_RULES.md#api-contract) |
+| `POST /api/stats/increment` | Anonymous counter | Body `{ metric: "cv_created" }`, always 204 |
+| `GET /api/health` | Uptime check | `{ status: "ok" }` |
 
-#### Request Body
-```json
-{
-  "cvData": {
-    "summary": "Experienced developer...",
-    "experience": [
-      { "title": "Dev", "company": "Corp", "description": "Did stuff" }
-    ],
-    "skills": ["React", "Node"]
-  },
-  "jobDescription": "We are looking for a React expert..."
-}
-```
-*Note: Personal Info is OMITTED/MASKED in the request.*
-
-#### Response (200 OK)
-```json
-{
-  "suggestions": {
-    "summary": "Senior React Developer with 5 years experience...",
-    "experience": [
-      { "id": "exp_1", "description": "Optimized description..." }
-    ]
-  }
-}
-```
-
-#### Response (Error)
-```json
-{
-  "error": "Failed to generate suggestions",
-  "details": "API quota exceeded"
-}
-```
+Errors are `{ error: string }` with a 4xx or 5xx status.

@@ -259,6 +259,15 @@ describe("validatePatch", () => {
       expect(report.flaggedInventions.some((f) => f.term === "Kubernetes")).toBe(true);
     });
 
+    it("flags each skill the proposal drops", () => {
+      const cv = makeCv({ skills: ["React", "TypeScript", "Go", "SQL"] });
+      const { cleanPatch, report } = validatePatch({ skills: [" react", "SQL", "TypeScript"] }, cv);
+      expect(cleanPatch.skills).toEqual([" react", "SQL", "TypeScript"]);
+      expect(report.flaggedInventions).toEqual([
+        { term: "Go", category: "removed", message: "is missing from the proposal. Applying removes it from your CV." },
+      ]);
+    });
+
     it("does not flag existing skills", () => {
       const cv = makeCv({ skills: ["React", "TypeScript"] });
       const patch: CVPatch = { skills: ["React", "TypeScript"] };

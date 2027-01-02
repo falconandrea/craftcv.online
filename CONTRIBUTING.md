@@ -24,7 +24,7 @@ npm run check
 
 It runs the type check, ESLint with no warnings allowed and the Vitest suite, and needs no external services. While working, `npx vitest run <file>` runs a single test file. `npm run typecheck`, `npm run lint` and `npm test` run one step each (`npm run lint` alone does not fail on warnings), and `npm run build` checks the production build.
 
-GitHub Actions runs `npm run check` only on pushes to `main` (and on manual runs), so do not rely on CI to check your pull request.
+GitHub Actions runs `npm run check` and `npm run build` on pull requests to `develop` and `main`, and `npm run check` again before each deploy.
 
 ## Branches and pull requests
 
@@ -36,7 +36,7 @@ The maintainer releases by merging `develop` into `main`, which deploys to produ
 
 ## Rules
 
-- [`agents.md`](./agents.md) holds the project rules, for AI agents and as a reference for everyone. Highlights: TypeScript strict mode without `any`, App Router only, no `useEffect` for data fetching, errors handled on every API route.
+- [`AGENTS.md`](./AGENTS.md) holds the project rules, for AI agents and as a reference for everyone. Highlights: App Router only, no `useEffect` for data fetching, errors handled on every API route. `npm run check` enforces many others, and its messages say how to fix them.
 - For a non-trivial feature, open an issue first. The maintainer approves a `spec.md` and `tasks.md` in `.ai/features/<slug>/` before any code. Small fixes need neither.
 - Do not loosen a check (lint rules, TypeScript config, skipped tests) to make it pass.
 - Code comments and documents are in English.

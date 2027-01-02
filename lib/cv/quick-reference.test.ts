@@ -1,6 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { buildQuickReference, toPromptString } from "./quick-reference";
-import { defaultCVState } from "@/state/types";
+import {
+  defaultCVState,
+  type Certification,
+  type CustomSection,
+  type CVState,
+  type Education,
+  type ExperienceEntry,
+  type Language,
+  type Project,
+} from "@/state/types";
 
 describe("buildQuickReference", () => {
   it("computes currentTitle correctly", () => {
@@ -28,7 +37,7 @@ describe("buildQuickReference", () => {
     expect(ref.identity.currentTitle).toBe("Senior Developer");
   });
 
-  it("sorts topSkills by evidence frequency and limits to 15", () => {
+  it("sorts skills by evidence frequency and keeps all of them", () => {
     // Generate 20 skills
     const skills = Array.from({ length: 20 }, (_, i) => `Skill${i}`);
     const cv = {
@@ -55,11 +64,12 @@ describe("buildQuickReference", () => {
     };
 
     const ref = buildQuickReference(cv);
-    expect(ref.topSkills).toHaveLength(15);
+    expect([...ref.skills].sort(), "send every skill: a patch replaces the whole array, so the model deletes the ones it cannot see").toEqual([...skills].sort());
+    expect(toPromptString(ref)).toContain(ref.skills.join(", "));
     // Skill0 should be first (most evidence)
-    expect(ref.topSkills[0]).toBe("Skill0");
+    expect(ref.skills[0]).toBe("Skill0");
     // Skill5 should be second
-    expect(ref.topSkills[1]).toBe("Skill5");
+    expect(ref.skills[1]).toBe("Skill5");
   });
 
   it("handles missing tldr gracefully", () => {
@@ -120,7 +130,7 @@ describe("toPromptString", () => {
     expect(output).toContain("[ ROLES ]");
     expect(output).toContain("- Developer @ Acme (2020 - Present)");
     expect(output).toContain("TLDR: Built great things.");
-    expect(output).toContain("[ TOP SKILLS ]");
+    expect(output).toContain("[ SKILLS ]");
     expect(output).toContain("React, TypeScript");
     expect(output).toContain("[ LANGUAGES ]");
     expect(output).toContain("English (Fluent)");
@@ -139,6 +149,46 @@ describe("toPromptString", () => {
     expect(ref.summary).toBe("Don't blank me.");
     expect(ref.languages).toEqual([{ language: "Italian", proficiency: "Native" }]);
     expect(ref.customSection).toEqual({ title: "Hobbies", content: "Chess" });
+  });
+
+  it("shows the model every field it may replace", () => {
+    // Required<> makes `tsc` fail here when a section or an entry field is added:
+    // give it a marker, then add it to QuickReference and toPromptString.
+    const experience: Required<ExperienceEntry> = {
+      company: "job-company", role: "job-role", startDate: "job-start", endDate: "job-end",
+      location: "job-location", description: "job-description", tldr: "job-tldr",
+    };
+    const certification: Required<Certification> = { title: "cert-title", issuer: "cert-issuer", year: "cert-year" };
+    const project: Required<Project> = {
+      name: "project-name", role: "project-role", link: "project-link", description: "project-description", tldr: "project-tldr",
+    };
+    const education: Required<Education> = {
+      degree: "edu-degree", institution: "edu-institution", location: "edu-location", year: "edu-year",
+    };
+    const language: Required<Language> = { language: "lang-name", proficiency: "lang-level" };
+    const customSection: Required<CustomSection> = { title: "custom-title", content: "custom-content" };
+    const sections: Required<Omit<CVState, "personalInfo" | "cvLanguage">> = {
+      summary: "summary-text",
+      // The first job also fills the identity title, so the marked one comes second.
+      experience: [{ ...experience, role: "Current role", endDate: null }, experience],
+      skills: ["skill-name"],
+      certifications: [certification],
+      projects: [project],
+      education: [education],
+      languages: [language],
+      customSection,
+    };
+    // Full descriptions are sent separately, by buildCvContext.
+    const sentElsewhere = [experience.description, project.description];
+    const markers = [
+      sections.summary, ...sections.skills,
+      ...[experience, certification, project, education, language, customSection].flatMap(entry => Object.values(entry)),
+    ].filter((marker): marker is string => marker !== null && !sentElsewhere.includes(marker));
+
+    const output = toPromptString(buildQuickReference({ ...defaultCVState, ...sections }));
+    for (const marker of markers) {
+      expect(output, `toPromptString must include ${marker}: the model blanks fields it cannot see`).toContain(marker);
+    }
   });
 
   it("REGRESSION (review): per-entry locations are part of the AI context", () => {
