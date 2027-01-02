@@ -36,21 +36,21 @@ describe("stats volume permissions", () => {
     expect(
       deploy,
       `deploy.sh must run "chown -R ${uid}:${gid} data", the user created in the Dockerfile, or the app cannot write its stats`,
-    ).toContain(`chown -R ${uid}:${gid} data`);
+    ).toMatch(new RegExp(`^chown -R ${uid}:${gid} data$`, "m"));
   });
 
   it("never makes a folder writable by every user", () => {
     expect(
       deploy,
       "use chmod 755 and chown to the container user instead of a world-writable mode",
-    ).not.toMatch(/chmod\s+(-\S+\s+)*(\d*[2367]\s|[ugoa]*[oa][ugoa]*\+\S*w|\+\S*w)/);
+    ).not.toMatch(/chmod\s+(-\S+\s+)*(\d*[2367]\s|[ugoa]*[oa][ugoa]*[+=]\S*w|[+=]\S*w)/);
   });
 });
 
 describe("runtime Google Tag Manager id", () => {
   it("keeps the pages dynamic while GTM_ID is read at runtime", () => {
     const layout = read("app/layout.tsx");
-    if (!layout.includes("process.env.GTM_ID")) return;
+    if (!/\bGTM_ID\b/.test(layout)) return;
     expect(
       layout,
       'keep `export const dynamic = "force-dynamic"` in app/layout.tsx: GTM_ID is not set during the Docker build, so static pages would ship without analytics. To go static, move GTM to a build-time variable first',

@@ -8,9 +8,15 @@ import { describe, expect, it } from "vitest";
 // eslint.config.mjs.
 const read = (file: string) => readFileSync(path.join(__dirname, file), "utf8");
 
+const tsconfig = JSON.parse(read("tsconfig.json")) as { compilerOptions: { strict?: boolean }; exclude: string[] };
+
 describe("typecheck", () => {
+  it("stays strict", () => {
+    expect(tsconfig.compilerOptions.strict, 'keep "strict": true in tsconfig.json').toBe(true);
+  });
+
   it("covers the test files", () => {
-    const { exclude } = JSON.parse(read("tsconfig.json")) as { exclude: string[] };
+    const { exclude } = tsconfig;
     expect(
       exclude,
       "do not exclude tests in tsconfig.json: type guards such as the field maps in prompts.test.ts only work when tsc reads them",
@@ -21,7 +27,7 @@ describe("typecheck", () => {
 describe("client bundle", () => {
   const sources = ["app", "components", "lib", "state"].flatMap(folder =>
     readdirSync(path.join(__dirname, folder), { recursive: true, encoding: "utf8" })
-      .map(file => path.join(folder, file))
+      .map(file => path.join(folder, file).replaceAll("\\", "/"))
       .filter(file => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)),
   );
   const serverPackages = ["openai", "@anthropic-ai/sdk", "pdf-parse", "@napi-rs/canvas", "server-only"];
@@ -30,11 +36,34 @@ describe("client bundle", () => {
     return ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   }
 
+  function onlyTypes(clause: ts.ImportClause | undefined): boolean {
+    if (!clause) return false;
+    if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return true;
+    const named = clause.namedBindings;
+    return !clause.name && !!named && ts.isNamedImports(named) && named.elements.length > 0 && named.elements.every(element => element.isTypeOnly);
+  }
+
+  /** Server variables read as process.env.X, process.env["X"] or destructured. */
+  function serverVariables(source: ts.SourceFile): string[] {
+    const isEnv = (node: ts.Node | undefined) => !!node && ts.isPropertyAccessExpression(node) && node.getText() === "process.env";
+    const names: string[] = [];
+    const visit = (node: ts.Node) => {
+      if (ts.isPropertyAccessExpression(node) && isEnv(node.expression)) names.push(node.name.text);
+      if (ts.isElementAccessExpression(node) && isEnv(node.expression)) names.push(node.argumentExpression.getText().slice(1, -1));
+      if (ts.isVariableDeclaration(node) && isEnv(node.initializer) && ts.isObjectBindingPattern(node.name)) {
+        names.push(...node.name.elements.map(element => (element.propertyName ?? element.name).getText()));
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return names.filter(name => name !== "NODE_ENV" && !name.startsWith("NEXT_PUBLIC_"));
+  }
+
   /** Modules loaded at runtime: `import type` is erased and does not count. */
   function runtimeImports(source: ts.SourceFile): string[] {
     const found: string[] = [];
     const visit = (node: ts.Node) => {
-      if (ts.isImportDeclaration(node) && node.importClause?.phaseModifier !== ts.SyntaxKind.TypeKeyword) {
+      if (ts.isImportDeclaration(node) && !onlyTypes(node.importClause)) {
         found.push((node.moduleSpecifier as ts.StringLiteral).text);
       } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && !node.isTypeOnly) {
         found.push((node.moduleSpecifier as ts.StringLiteral).text);
@@ -49,8 +78,8 @@ describe("client bundle", () => {
   }
 
   function resolveLocal(from: string, specifier: string): string | undefined {
-    const base = specifier.startsWith("@/") ? specifier.slice(2) : path.join(path.dirname(from), specifier);
-    return [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")]
+    const base = specifier.startsWith("@/") ? specifier.slice(2) : path.posix.join(path.posix.dirname(from), specifier);
+    return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]
       .find(candidate => sources.includes(candidate));
   }
 
@@ -59,12 +88,13 @@ describe("client bundle", () => {
     const trail = new Map([[entry, entry]]);
     for (const [file, route] of trail) {
       const source = parse(file);
-      const secret = /process\.env\.(?!NEXT_PUBLIC_|NODE_ENV\b)\w+/.exec(source.text);
-      if (secret) problems.push(`${route} reads ${secret[0]}`);
+      for (const name of serverVariables(source)) problems.push(`${route} reads process.env.${name}`);
       for (const specifier of runtimeImports(source)) {
         if (specifier.startsWith("@/") || specifier.startsWith(".")) {
           const target = resolveLocal(file, specifier);
           if (target && !trail.has(target)) trail.set(target, `${route} -> ${target}`);
+          // An import this test cannot follow would hide whatever is behind it.
+          if (!target && !/\.(css|json)$/.test(specifier)) problems.push(`${route} imports ${specifier}, which was not found`);
         } else if (
           specifier.startsWith("node:") ||
           builtinModules.includes(specifier) ||
