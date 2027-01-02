@@ -7,10 +7,10 @@ import Link from "next/link";
  * which is not enough for a search engine to understand what it does. Every
  * claim here is checked against lib/ats-rules.ts and
  * app/api/ai/analyze-ats/route.ts — do not add capabilities the code does not
- * have. Keep the check names in sync with ALL_CHECKS.
+ * have.
  */
 
-const CHECK_GROUPS = [
+export const CHECK_GROUPS = [
   {
     title: "Contact details",
     accent: "#00ffd5",

@@ -26,3 +26,34 @@ describe("PDF parsing deploy contract", () => {
     ).toMatch(new RegExp(`COPY --from=builder /app/node_modules/${pkgDir} `));
   });
 });
+
+describe("stats volume permissions", () => {
+  const deploy = read("server/deploy.sh");
+
+  it("gives the data folder to the container user", () => {
+    const uid = /adduser .*--uid (\d+)/.exec(dockerfile)?.[1];
+    const gid = /addgroup .*--gid (\d+)/.exec(dockerfile)?.[1];
+    expect(
+      deploy,
+      `deploy.sh must run "chown -R ${uid}:${gid} data", the user created in the Dockerfile, or the app cannot write its stats`,
+    ).toContain(`chown -R ${uid}:${gid} data`);
+  });
+
+  it("never makes a folder writable by every user", () => {
+    expect(
+      deploy,
+      "use chmod 755 and chown to the container user instead of a world-writable mode",
+    ).not.toMatch(/chmod\s+(-\S+\s+)*(\d*[2367]\s|[ugoa]*[oa][ugoa]*\+\S*w|\+\S*w)/);
+  });
+});
+
+describe("runtime Google Tag Manager id", () => {
+  it("keeps the pages dynamic while GTM_ID is read at runtime", () => {
+    const layout = read("app/layout.tsx");
+    if (!layout.includes("process.env.GTM_ID")) return;
+    expect(
+      layout,
+      'keep `export const dynamic = "force-dynamic"` in app/layout.tsx: GTM_ID is not set during the Docker build, so static pages would ship without analytics. To go static, move GTM to a build-time variable first',
+    ).toMatch(/^export const dynamic = "force-dynamic";/m);
+  });
+});
