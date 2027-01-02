@@ -30,6 +30,7 @@ describe("client bundle", () => {
       .map(file => path.join(folder, file).replaceAll("\\", "/"))
       .filter(file => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)),
   );
+  const WHOLE_ENV = "* (the whole object: read each variable as process.env.NAME)";
   const serverPackages = ["openai", "@anthropic-ai/sdk", "pdf-parse", "@napi-rs/canvas", "server-only"];
 
   function parse(file: string) {
@@ -43,16 +44,37 @@ describe("client bundle", () => {
     return !clause.name && !!named && ts.isNamedImports(named) && named.elements.length > 0 && named.elements.every(element => element.isTypeOnly);
   }
 
-  /** Server variables read as process.env.X, process.env["X"] or destructured. */
+  function hasDirective(source: ts.SourceFile, directive: string): boolean {
+    for (const statement of source.statements) {
+      if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) return false;
+      if (statement.expression.text === directive) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Server variables read as process.env.X, process.env["X"] or destructured.
+   * Any other use of process.env counts as a whole-object read: an alias hides
+   * the names read through it, and Next.js inlines only direct reads in the
+   * browser, so even a NEXT_PUBLIC_ variable is undefined there.
+   */
   function serverVariables(source: ts.SourceFile): string[] {
     const isEnv = (node: ts.Node | undefined) => !!node && ts.isPropertyAccessExpression(node) && node.getText() === "process.env";
+    const isNamedRead = (parent: ts.Node) =>
+      ts.isPropertyAccessExpression(parent) ||
+      (ts.isElementAccessExpression(parent) && ts.isStringLiteralLike(parent.argumentExpression)) ||
+      (ts.isVariableDeclaration(parent) && ts.isObjectBindingPattern(parent.name));
     const names: string[] = [];
     const visit = (node: ts.Node) => {
       if (ts.isPropertyAccessExpression(node) && isEnv(node.expression)) names.push(node.name.text);
-      if (ts.isElementAccessExpression(node) && isEnv(node.expression)) names.push(node.argumentExpression.getText().slice(1, -1));
+      if (ts.isElementAccessExpression(node) && isEnv(node.expression) && ts.isStringLiteralLike(node.argumentExpression)) {
+        names.push(node.argumentExpression.text);
+      }
       if (ts.isVariableDeclaration(node) && isEnv(node.initializer) && ts.isObjectBindingPattern(node.name)) {
         names.push(...node.name.elements.map(element => (element.propertyName ?? element.name).getText()));
       }
+      if (isEnv(node) && !isNamedRead(node.parent)) names.push(WHOLE_ENV);
+      if (ts.isVariableDeclaration(node) && node.initializer?.getText() === "process") names.push(WHOLE_ENV);
       ts.forEachChild(node, visit);
     };
     visit(source);
@@ -88,6 +110,8 @@ describe("client bundle", () => {
     const trail = new Map([[entry, entry]]);
     for (const [file, route] of trail) {
       const source = parse(file);
+      // The browser gets a reference to a server action, not its code.
+      if (hasDirective(source, "use server")) continue;
       for (const name of serverVariables(source)) problems.push(`${route} reads process.env.${name}`);
       for (const specifier of runtimeImports(source)) {
         if (specifier.startsWith("@/") || specifier.startsWith(".")) {
@@ -107,10 +131,7 @@ describe("client bundle", () => {
     return problems;
   }
 
-  const clientEntries = sources.filter(file => {
-    const first = parse(file).statements[0];
-    return first && ts.isExpressionStatement(first) && ts.isStringLiteral(first.expression) && first.expression.text === "use client";
-  });
+  const clientEntries = sources.filter(file => hasDirective(parse(file), "use client"));
 
   it("never reaches server-only code from a \"use client\" file", () => {
     expect(clientEntries.length).toBeGreaterThan(0);
