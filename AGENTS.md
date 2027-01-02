@@ -10,7 +10,7 @@ One fact type, one owner:
 
 | Fact | Owner |
 |---|---|
-| Instructions and stable agent policy | `agents.md` (this file) |
+| Instructions and stable agent policy | `AGENTS.md` (this file) |
 | Product, architecture, domain, stack, design system, ADRs | `.ai/context/` |
 | Approved feature requirements and ordered tasks | `.ai/features/<feature>/` |
 | Non-obvious, project-specific, reusable lessons | `.ai/memory/lessons.md` |
@@ -21,7 +21,7 @@ One fact type, one owner:
 When sources conflict, resolve in this order:
 
 current user request and approved feature spec
-→ project `agents.md`
+→ project `AGENTS.md`
 → scoped context/ADRs
 → curated lessons
 → session history
@@ -34,7 +34,7 @@ Load context by task, never the whole `.ai/` tree. Read a file only when the tas
 
 | Task area | Read |
 |---|---|
-| General orientation | `agents.md`, `.ai/context/TECH_STACK.md`, `.ai/memory/progress.md`, `.ai/memory/lessons.md` |
+| General orientation | `AGENTS.md`, `.ai/context/TECH_STACK.md`, `.ai/memory/progress.md`, `.ai/memory/lessons.md` |
 | Next.js API / server code | `.ai/context/TECH_STACK.md` |
 | React / Tailwind / JSX UI | `.ai/context/FRONTEND_GUIDELINES.md` + the `designer` skill and the one relevant UI skill (`frontend-design`) |
 | Hard bug / regression | `diagnosing-bugs` |

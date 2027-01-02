@@ -107,7 +107,7 @@ The checks are heuristics and do not verify career history. Known gaps:
 
 ## How features are built
 
-The current rule is that a non-trivial feature starts as a written spec and task list (not every past feature has one) in [`.ai/features/`](../.ai/features/). AI agents implement them under the rules in [`agents.md`](../agents.md); tests and review check the result.
+The current rule is that a non-trivial feature starts as a written spec and task list (not every past feature has one) in [`.ai/features/`](../.ai/features/). AI agents implement them under the rules in [`AGENTS.md`](../AGENTS.md); tests and review check the result.
 
 Grounding is one example:
 
